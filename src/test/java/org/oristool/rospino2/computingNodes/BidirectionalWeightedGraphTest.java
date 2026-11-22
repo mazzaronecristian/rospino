@@ -9,6 +9,7 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,6 +38,55 @@ class BidirectionalWeightedGraphTest {
 
         assertEquals(List.of("A", "C", "B"), graph.shortestPath("A", "B").orElseThrow());
         assertEquals(List.of("B", "C", "A"), graph.shortestPath("B", "A").orElseThrow());
+    }
+
+    @Test
+    void cachesTheShortestPathAndReusesItForTheSameEndpoints() {
+        BidirectionalWeightedGraph<String> graph = new BidirectionalWeightedGraph<>();
+        graph.addEdge("A", "B", new UniformTime(10, 10));
+        graph.addEdge("A", "C", new UniformTime(1, 1));
+        graph.addEdge("C", "B", new UniformTime(2, 2));
+
+        assertTrue(graph.shortestPathFromCache("A", "B").isEmpty());
+        List<String> path = graph.shortestPath("A", "B").orElseThrow();
+
+        assertEquals(List.of("A", "C", "B"), path);
+        assertEquals(path, graph.getCacheShortestPath().get("A").get("B"));
+        assertSame(path, graph.shortestPathFromCache("A", "B").orElseThrow());
+        assertSame(path, graph.shortestPath("A", "B").orElseThrow());
+    }
+
+    @Test
+    void returnsCachedPathsInTheRequestedDirectionWithMultipleCachedPairs() {
+        BidirectionalWeightedGraph<String> graph = new BidirectionalWeightedGraph<>();
+        graph.addEdge("A", "B", new UniformTime(1, 1));
+        graph.addEdge("B", "C", new UniformTime(1, 1));
+        graph.addEdge("C", "D", new UniformTime(1, 1));
+
+        assertEquals(List.of("A", "B"), graph.shortestPath("A", "B").orElseThrow());
+        assertEquals(List.of("D", "C", "B"), graph.shortestPath("D", "B").orElseThrow());
+
+        assertEquals(List.of("B", "A"), graph.shortestPathFromCache("B", "A").orElseThrow());
+        assertEquals(List.of("B", "C", "D"), graph.shortestPathFromCache("B", "D").orElseThrow());
+        assertEquals(List.of("B", "C", "D"), graph.shortestPath("B", "D").orElseThrow());
+
+        assertEquals(List.of("A", "B", "C", "D"), graph.shortestPath("A", "D").orElseThrow());
+        assertEquals(List.of("D", "C", "B", "A"), graph.shortestPathFromCache("D", "A").orElseThrow());
+    }
+
+    @Test
+    void invalidatesCachedShortestPathsWhenAnEdgeChanges() {
+        BidirectionalWeightedGraph<String> graph = new BidirectionalWeightedGraph<>();
+        graph.addEdge("A", "B", new UniformTime(10, 10));
+        graph.addEdge("A", "C", new UniformTime(1, 1));
+        graph.addEdge("C", "B", new UniformTime(1, 1));
+
+        assertEquals(List.of("A", "C", "B"), graph.shortestPath("A", "B").orElseThrow());
+        graph.addEdge("A", "B", new UniformTime(1, 1));
+
+        assertTrue(graph.shortestPathFromCache("A", "B").isEmpty());
+        assertEquals(List.of("A", "B"), graph.shortestPath("A", "B").orElseThrow());
+        assertEquals(List.of("A", "B"), graph.getCacheShortestPath().get("A").get("B"));
     }
 
     @Test

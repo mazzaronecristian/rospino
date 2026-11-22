@@ -69,8 +69,8 @@ class PlacementTest {
         Activity result = placement(new Service(photo.root()), graph, assignments).buildWorkflow();
 
         assertSame(photo.root(), result);
-        assertEquals(84, generatedHops(photo.root()).size());
-        assertEquals(90, photo.root().activities().size());
+        assertEquals(24, generatedHops(photo.root()).size());
+        assertEquals(6, photo.root().activities().size());
         for (Simple hop : generatedHops(photo.root())) {
             assertEquals(1, hop.pre().size());
             assertEquals(1, hop.post().size());
@@ -98,12 +98,12 @@ class PlacementTest {
         Activity result = placement(new Service(photo.root()), graph, assignments).buildWorkflow();
 
         assertSame(photo.root(), result);
-        assertEquals(82, generatedHops(photo.root()).size());
-        assertEquals(88, photo.root().activities().size());
-        assertTransferChain(photo, "Q1A", "S1A", firstDelay, secondDelay);
+        assertEquals(20, generatedHops(photo.root()).size());
+        assertEquals(6, photo.root().activities().size());
+        assertTransferChain(photo, "Q2A", "S1A", firstDelay, secondDelay);
         assertSingleTransfer(photo, "R1A", "S1A", secondDelay);
         assertFalse(hasHop(photo, "R1A", "T1A"));
-        assertSingleTransfer(photo, "T1A", "end", secondDelay);
+        assertSingleTransfer(photo, "T2A", "end", secondDelay);
     }
 
     @Test
@@ -125,8 +125,8 @@ class PlacementTest {
         Activity result = placement(new Service(photo.root()), graph, assignments).buildWorkflow();
 
         assertSame(photo.root(), result);
-        assertEquals(126, generatedHops(photo.root()).size());
-        assertTransferChain(photo, "Q1A", "S1A", firstDelay, secondDelay);
+        assertEquals(32, generatedHops(photo.root()).size());
+        assertTransferChain(photo, "Q2A", "S1A", firstDelay, secondDelay);
         assertFalse(hasHopWithPdf(photo, expensiveDirectDelay));
     }
 
@@ -256,10 +256,11 @@ class PlacementTest {
         placement(service, graph, Map.of(a, first, b, first, c, second, d, second)).buildWorkflow();
 
         assertEquals(List.of(predecessor), dependent.pre());
-        assertEquals(6, root.activities().size());
+        assertEquals(2, root.activities().size());
+        assertEquals(4, generatedHops(root).size());
         assertEquals(Set.of(a, b), c.pre().stream().map(hop -> hop.pre().getFirst()).collect(Collectors.toSet()));
         assertEquals(Set.of(a, b), d.pre().stream().map(hop -> hop.pre().getFirst()).collect(Collectors.toSet()));
-        assertTrue(root.activities().subList(2, 6).stream()
+        assertTrue(generatedHops(root).stream()
                 .map(Simple.class::cast).allMatch(hop -> hop.getPdf() == delay));
         assertEquals(Set.of(a, b, c, d), service.getResourcesPerSimple().keySet());
     }
@@ -297,7 +298,8 @@ class PlacementTest {
         assertSame(sourceInner, predecessor.activities().getFirst());
         assertSame(targetInner, dependent.activities().getFirst());
         assertEquals(List.of(predecessor), dependent.pre());
-        assertEquals(9, root.activities().size());
+        assertEquals(1, root.activities().size());
+        assertEquals(8, generatedHops(root).size());
         for (Simple source : List.of(a, b)) {
             for (Simple target : List.of(c, d)) {
                 Simple hop2 = target.pre().stream()
@@ -466,7 +468,9 @@ class PlacementTest {
     }
 
     private static List<Simple> generatedHops(Composite root) {
-        return root.activities().stream()
+        List<Activity> nested = new ArrayList<>();
+        collectTree(root, nested);
+        return nested.stream()
                 .filter(Simple.class::isInstance)
                 .map(Simple.class::cast)
                 .filter(activity -> activity.name().contains("_hop"))

@@ -22,11 +22,30 @@ import java.util.PriorityQueue;
 import java.util.Set;
 
 public class SimplePlacementBuilder extends PlacementBuilder {
+    /**
+     * Costruisce un placement delle attività {@link Simple} del workflow sulla rete configurata.
+     * Prima dell'assegnazione arricchisce l'albero del workflow con le Simple di join necessarie;
+     * questa operazione modifica l'albero originale. Elabora poi le Simple in ordine topologico
+     * rispetto alle precondizioni e, per ciascuna, sceglie tra i nodi con capacità sufficiente
+     * quello che minimizza la somma dei ritardi dai predecessori già assegnati. Il costo di ogni
+     * comunicazione è la somma degli LFT lungo il percorso minimo nella rete. La scelta è locale:
+     * non garantisce il costo minimo dell'intero placement.
+     *
+     * <p>Le risorse dei nodi vengono riservate solo dopo che tutte le Simple hanno trovato una
+     * collocazione. Il {@link Placement} restituito contiene il workflow arricchito, inclusi i join.
+     *
+     * @return il placement del workflow arricchito
+     * @throws NullPointerException se il workflow o il grafo di rete non sono configurati
+     * @throws IllegalArgumentException se le precondizioni sono cicliche o esterne al workflow
+     * @throws IllegalStateException se almeno una Simple non può essere assegnata
+     */
     @Override
     public Placement build() {
         Service service = Objects.requireNonNull(getWorkflow(), "Workflow mancante");
         NetworkGraph network = Objects.requireNonNull(getNetworkGraph(), "Grafo di rete mancante");
         BidirectionalWeightedGraph<AbstractNode> graph = network.getAdjMatrix();
+
+        service = new JoinActivityEnricher().enrich(service);
 
         List<Activity> sortedActivities = topologicalSort(service);
         Map<Simple, Set<Simple>> predecessors = dependencies(service);

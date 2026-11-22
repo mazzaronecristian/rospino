@@ -13,8 +13,11 @@ import java.util.*;
  */
 public class BidirectionalWeightedGraph<N> {
     private final Map<N, Map<N, StochasticTime>> adjacency = new LinkedHashMap<>();
+    private final Map<N, Map<N, List<N>>> cacheShortestPath = new HashMap<>();
 
-    /** Adds an isolated node. Existing nodes are left unchanged. */
+    /**
+     * Adds an isolated node. Existing nodes are left unchanged.
+     */
     public void addNode(N id) {
         adjacency.computeIfAbsent(Objects.requireNonNull(id, "Node cannot be null"), ignored -> new LinkedHashMap<>());
     }
@@ -40,14 +43,19 @@ public class BidirectionalWeightedGraph<N> {
         addNode(to);
         adjacency.get(from).put(to, weight);
         adjacency.get(to).put(from, weight);
+        cacheShortestPath.clear();
     }
 
-    /** Returns an unmodifiable view of the graph's nodes. */
+    /**
+     * Returns an unmodifiable view of the graph's nodes.
+     */
     public Set<N> nodes() {
         return Collections.unmodifiableSet(adjacency.keySet());
     }
 
-    /** Alias retained for callers that refer to the node set as a key set. */
+    /**
+     * Alias retained for callers that refer to the node set as a key set.
+     */
     public Set<N> keySet() {
         return nodes();
     }
@@ -69,7 +77,9 @@ public class BidirectionalWeightedGraph<N> {
         return adjacency.size();
     }
 
-    /** Counts undirected edges once. */
+    /**
+     * Counts undirected edges once.
+     */
     public int edgeCount() {
         int directedEntries = adjacency.values().stream().mapToInt(Map::size).sum();
         int selfLoops = adjacency.entrySet().stream()
@@ -87,8 +97,14 @@ public class BidirectionalWeightedGraph<N> {
     public Optional<List<N>> shortestPath(N from, N to) {
         requireNode(from);
         requireNode(to);
+        Optional<List<N>> cachedPath = shortestPathFromCache(from, to);
+        if (cachedPath.isPresent()) {
+            return cachedPath;
+        }
         if (Objects.equals(from, to)) {
-            return Optional.of(List.of(from));
+            List<N> path = List.of(from);
+            addToShortestPathToCache(from, to, path);
+            return Optional.of(path);
         }
 
         Map<N, BigDecimal> distances = new HashMap<>();
@@ -129,10 +145,36 @@ public class BidirectionalWeightedGraph<N> {
         for (N node = to; node != null; node = previous.get(node)) {
             path.addFirst(node);
             if (Objects.equals(node, from)) {
-                return Optional.of(List.copyOf(path));
+                List<N> shortestPath = List.copyOf(path);
+                addToShortestPathToCache(from, to, shortestPath);
+                return Optional.of(shortestPath);
             }
         }
         return Optional.empty();
+    }
+
+    private void addToShortestPathToCache(N from, N to, List<N> shortestPath) {
+        cacheShortestPath.computeIfAbsent(from, ignored -> new HashMap<>()).put(to, shortestPath);
+        if (!Objects.equals(from, to)) {
+            List<N> reversePath = new ArrayList<>(shortestPath);
+            Collections.reverse(reversePath);
+            cacheShortestPath.computeIfAbsent(to, ignored -> new HashMap<>()).put(from, List.copyOf(reversePath));
+        }
+    }
+
+
+    public Optional<List<N>> shortestPathFromCache(N from, N to) {
+        Map<N, List<N>> paths = cacheShortestPath.get(from);
+        return paths == null ? Optional.empty() : Optional.ofNullable(paths.get(to));
+    }
+
+
+    public Map<N, Map<N, List<N>>> getCacheShortestPath() {
+        return cacheShortestPath;
+    }
+
+    public Map<N, Map<N, StochasticTime>> getAdjacency() {
+        return adjacency;
     }
 
     private void requireNode(N id) {
@@ -141,5 +183,6 @@ public class BidirectionalWeightedGraph<N> {
         }
     }
 
-    private record PathCandidate<N>(N node, BigDecimal distance, long sequence) { }
+    private record PathCandidate<N>(N node, BigDecimal distance, long sequence) {
+    }
 }
