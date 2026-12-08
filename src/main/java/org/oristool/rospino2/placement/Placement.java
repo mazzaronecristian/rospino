@@ -72,7 +72,7 @@ public class Placement {
             return root;
         }
         BidirectionalWeightedGraph<AbstractNode> graph =
-                Objects.requireNonNull(networkGraph, "Grafo di rete mancante").getAdjMatrix();
+                Objects.requireNonNull(networkGraph, "Grafo di rete mancante").getGraph();
 
         if (hasAdjacentXors(root)) {
             prevalidate(root, graph);

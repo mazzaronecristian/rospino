@@ -8,16 +8,16 @@ import java.util.Optional;
 import java.util.Set;
 
 public class NetworkGraph {
-    private final BidirectionalWeightedGraph<AbstractNode> adjMatrix;
+    private final BidirectionalWeightedGraph<AbstractNode> graph;
     private final Set<AbstractNode> rospinoNodes;
 
     public NetworkGraph(BidirectionalWeightedGraph<AbstractNode> graph) {
-        this.adjMatrix = graph;
+        this.graph = graph;
         this.rospinoNodes = graph.nodes();
     }
 
-    public BidirectionalWeightedGraph<AbstractNode> getAdjMatrix() {
-        return adjMatrix;
+    public BidirectionalWeightedGraph<AbstractNode> getGraph() {
+        return graph;
     }
 
     public Set<AbstractNode> getNodes() {
@@ -28,7 +28,7 @@ public class NetworkGraph {
         if (!rospinoNodes.contains(from) || !rospinoNodes.contains(to)) {
             throw new IllegalArgumentException("Il grafo non contiene nodi");
         }
-        Optional<StochasticTime> weight = adjMatrix.getWeight(from, to);
+        Optional<StochasticTime> weight = graph.getWeight(from, to);
         return weight.orElseGet(()->new UniformTime(BigDecimal.valueOf(Double.MAX_VALUE), BigDecimal.valueOf(Double.MAX_VALUE)));
 
     }

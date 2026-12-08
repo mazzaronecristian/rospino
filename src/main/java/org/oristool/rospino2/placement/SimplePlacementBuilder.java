@@ -43,7 +43,7 @@ public class SimplePlacementBuilder extends PlacementBuilder {
     public Placement build() {
         Service service = Objects.requireNonNull(getWorkflow(), "Workflow mancante");
         NetworkGraph network = Objects.requireNonNull(getNetworkGraph(), "Grafo di rete mancante");
-        BidirectionalWeightedGraph<AbstractNode> graph = network.getAdjMatrix();
+        BidirectionalWeightedGraph<AbstractNode> graph = network.getGraph();
 
         service = new JoinActivityEnricher().enrich(service);
 
