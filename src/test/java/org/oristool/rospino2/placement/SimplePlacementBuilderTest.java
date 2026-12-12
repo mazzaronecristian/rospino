@@ -3,6 +3,7 @@ package org.oristool.rospino2.placement;
 import org.junit.jupiter.api.Test;
 import org.oristool.eulero.modeling.Activity;
 import org.oristool.eulero.modeling.Composite;
+import org.oristool.eulero.modeling.ModelFactory;
 import org.oristool.eulero.modeling.Simple;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
 import org.oristool.rospino2.computingNodes.AbstractNode;
@@ -19,6 +20,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SimplePlacementBuilderTest {
     private final SimplePlacementBuilder builder = new SimplePlacementBuilder();
+
+    @Test
+    void ignoresCompositeBoundariesButKeepsSequenceDependencies() {
+        Simple a = simple("a");
+        Simple b = simple("b");
+        Composite sequence = ModelFactory.sequence(a, b);
+        b.addPrecondition(sequence.begin());
+
+        List<Activity> result = builder.topologicalSort(new Service(sequence));
+
+        assertEquals(2, result.size());
+        assertBefore(result, a, b);
+    }
+
+    @Test
+    void rejectsExternalPreconditions() {
+        Simple a = simple("a");
+        a.addPrecondition(simple("external"));
+        assertThrows(IllegalArgumentException.class,
+                () -> builder.topologicalSort(new Service(ModelFactory.sequence(a, simple("b")))));
+    }
 
     @Test
     void topologicalSortReturnsOnlySimpleActivitiesInDependencyOrder() {
