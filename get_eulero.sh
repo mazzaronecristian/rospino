@@ -6,6 +6,6 @@ cd eulero_2.0/eulero
 
 mvn install
 
-cd .. 
+cd ../../
  
 rm -rf eulero_2.0
