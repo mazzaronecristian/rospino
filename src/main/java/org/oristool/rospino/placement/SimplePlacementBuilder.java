@@ -1,6 +1,7 @@
 package org.oristool.rospino.placement;
 
 import org.oristool.eulero.modeling.Activity;
+import org.oristool.eulero.modeling.Composite;
 import org.oristool.eulero.modeling.Simple;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.rospino.computingNodes.AbstractNode;
@@ -8,18 +9,7 @@ import org.oristool.rospino.computingNodes.BidirectionalWeightedGraph;
 import org.oristool.rospino.computingNodes.NetworkGraph;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.PriorityQueue;
-import java.util.Set;
+import java.util.*;
 
 public class SimplePlacementBuilder extends PlacementBuilder {
     /**
@@ -144,6 +134,14 @@ public class SimplePlacementBuilder extends PlacementBuilder {
         Set<Activity> included = Collections.newSetFromMap(new IdentityHashMap<>());
         collectActivities(service.getActivity(), included, activities);
 
+        Set<Activity> synthetic = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Activity activity : activities) {
+            if (activity instanceof Composite composite && composite.getType() != null) {
+                synthetic.add(composite.begin());
+                synthetic.add(composite.end());
+            }
+        }
+
         Map<Activity, List<Simple>> descendants = new IdentityHashMap<>();
         for (Activity activity : activities) {
             List<Simple> simples = new ArrayList<>();
@@ -153,6 +151,9 @@ public class SimplePlacementBuilder extends PlacementBuilder {
 
         for (Activity activity : activities) {
             for (Activity predecessor : activity.pre()) {
+                if (synthetic.contains(predecessor)) {
+                    continue;
+                }
                 if (!included.contains(predecessor)) {
                     throw new IllegalArgumentException("Precondition esterna al Service: " + predecessor);
                 }
