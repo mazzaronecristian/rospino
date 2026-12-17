@@ -1,14 +1,14 @@
-package org.oristool.rospino2.placement;
+package org.oristool.rospino.placement;
 
 import org.junit.jupiter.api.Test;
 import org.oristool.eulero.modeling.Activity;
 import org.oristool.eulero.modeling.Composite;
 import org.oristool.eulero.modeling.Simple;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
-import org.oristool.rospino2.computingNodes.AbstractNode;
-import org.oristool.rospino2.computingNodes.BidirectionalWeightedGraph;
-import org.oristool.rospino2.computingNodes.NetworkGraph;
-import org.oristool.rospino2.computingNodes.RospinoNode;
+import org.oristool.rospino.computingNodes.AbstractNode;
+import org.oristool.rospino.computingNodes.BidirectionalWeightedGraph;
+import org.oristool.rospino.computingNodes.NetworkGraph;
+import org.oristool.rospino.computingNodes.RospinoNode;
 
 import java.util.List;
 

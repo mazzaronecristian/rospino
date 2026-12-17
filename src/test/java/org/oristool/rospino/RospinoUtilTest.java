@@ -1,4 +1,4 @@
-package org.oristool.rospino2;
+package org.oristool.rospino;
 
 import org.junit.jupiter.api.Test;
 import org.oristool.eulero.modeling.Activity;

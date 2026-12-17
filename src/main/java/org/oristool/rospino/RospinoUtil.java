@@ -1,4 +1,4 @@
-package org.oristool.rospino2;
+package org.oristool.rospino;
 
 import org.oristool.eulero.modeling.Activity;
 import org.oristool.eulero.modeling.Composite;

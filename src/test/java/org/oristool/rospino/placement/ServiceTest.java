@@ -1,4 +1,4 @@
-package org.oristool.rospino2.placement;
+package org.oristool.rospino.placement;
 
 import org.junit.jupiter.api.Test;
 import org.oristool.eulero.modeling.Activity;

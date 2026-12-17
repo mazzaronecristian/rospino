@@ -1,4 +1,4 @@
-package org.oristool.rospino2.computingNodes;
+package org.oristool.rospino.computingNodes;
 
 public class RospinoNode extends AbstractNode {
 

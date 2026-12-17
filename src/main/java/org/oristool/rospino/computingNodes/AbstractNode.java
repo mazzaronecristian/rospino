@@ -1,4 +1,4 @@
-package org.oristool.rospino2.computingNodes;
+package org.oristool.rospino.computingNodes;
 
 public abstract class AbstractNode {
     private int id;

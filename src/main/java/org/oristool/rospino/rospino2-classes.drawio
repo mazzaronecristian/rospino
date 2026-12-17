@@ -3,7 +3,7 @@
     <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0"/><mxCell id="1" parent="0"/>
-        <mxCell id="pkg" value="org.oristool.rospino2" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="30" width="1530" height="1000" as="geometry"/></mxCell>
+        <mxCell id="pkg" value="org.oristool.rospino" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="30" width="1530" height="1000" as="geometry"/></mxCell>
         <mxCell id="pcomp" value="computingNodes" style="swimlane;html=1;startSize=26;rounded=1;fillColor=#eaf2f8;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="pkg"><mxGeometry x="20" y="55" width="720" height="900" as="geometry"/></mxCell>
         <mxCell id="pplace" value="placement" style="swimlane;html=1;startSize=26;rounded=1;fillColor=#f4ecf7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="pkg"><mxGeometry x="760" y="55" width="750" height="900" as="geometry"/></mxCell>
         <mxCell id="act" value="&lt;&lt;external&gt;&gt;&lt;br&gt;&lt;b&gt;Activity&lt;/b&gt;&lt;hr&gt;+ name() : String&lt;br&gt;+ pre() : List&lt;Activity&gt;&lt;br&gt;+ addPrecondition(Activity) : void&lt;br&gt;+ removePrecondition(Activity) : void" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;dashed=1;" vertex="1" parent="pkg"><mxGeometry x="1050" y="820" width="280" height="130" as="geometry"/></mxCell>

@@ -1,7 +1,6 @@
-package org.oristool.rospino2.placement;
+package org.oristool.rospino.placement;
 
-import org.oristool.eulero.modeling.Activity;
-import org.oristool.rospino2.computingNodes.NetworkGraph;
+import org.oristool.rospino.computingNodes.NetworkGraph;
 
 public abstract class PlacementBuilder {
     private NetworkGraph networkGraph;

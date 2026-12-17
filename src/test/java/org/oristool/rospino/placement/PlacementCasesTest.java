@@ -1,10 +1,10 @@
-package org.oristool.rospino2.placement;
+package org.oristool.rospino.placement;
 
 import org.junit.jupiter.api.Test;
 import org.oristool.eulero.modeling.*;
 import org.oristool.eulero.modeling.activitytypes.ActivityEnumType;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
-import org.oristool.rospino2.computingNodes.*;
+import org.oristool.rospino.computingNodes.*;
 
 import java.util.List;
 import java.util.Map;

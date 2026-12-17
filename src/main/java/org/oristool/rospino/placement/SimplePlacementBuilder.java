@@ -1,11 +1,11 @@
-package org.oristool.rospino2.placement;
+package org.oristool.rospino.placement;
 
 import org.oristool.eulero.modeling.Activity;
 import org.oristool.eulero.modeling.Simple;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
-import org.oristool.rospino2.computingNodes.AbstractNode;
-import org.oristool.rospino2.computingNodes.BidirectionalWeightedGraph;
-import org.oristool.rospino2.computingNodes.NetworkGraph;
+import org.oristool.rospino.computingNodes.AbstractNode;
+import org.oristool.rospino.computingNodes.BidirectionalWeightedGraph;
+import org.oristool.rospino.computingNodes.NetworkGraph;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

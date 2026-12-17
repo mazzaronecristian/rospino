@@ -1,4 +1,4 @@
-package org.oristool.rospino2.placement;
+package org.oristool.rospino.placement;
 
 import org.oristool.eulero.modeling.Activity;
 import org.oristool.eulero.modeling.Composite;
@@ -9,9 +9,9 @@ import org.oristool.eulero.modeling.activitytypes.ANDType;
 import org.oristool.eulero.modeling.activitytypes.SEQType;
 import org.oristool.eulero.modeling.activitytypes.XORType;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
-import org.oristool.rospino2.computingNodes.AbstractNode;
-import org.oristool.rospino2.computingNodes.BidirectionalWeightedGraph;
-import org.oristool.rospino2.computingNodes.NetworkGraph;
+import org.oristool.rospino.computingNodes.AbstractNode;
+import org.oristool.rospino.computingNodes.BidirectionalWeightedGraph;
+import org.oristool.rospino.computingNodes.NetworkGraph;
 
 import java.util.ArrayList;
 import java.util.Collections;

@@ -1,4 +1,4 @@
-package org.oristool.rospino2.computingNodes;
+package org.oristool.rospino.computingNodes;
 
 import org.junit.jupiter.api.Test;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;

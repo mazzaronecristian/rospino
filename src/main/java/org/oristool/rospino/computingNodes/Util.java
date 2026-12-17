@@ -1,4 +1,4 @@
-package org.oristool.rospino2.computingNodes;
+package org.oristool.rospino.computingNodes;
 
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
