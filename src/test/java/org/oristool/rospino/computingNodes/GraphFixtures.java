@@ -1,5 +1,6 @@
 package org.oristool.rospino.computingNodes;
 
+import org.jspecify.annotations.NonNull;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
 
 import java.util.ArrayList;
@@ -9,19 +10,57 @@ import java.util.List;
 public final class GraphFixtures {
     private GraphFixtures() { }
 
-    /** Tre nodi collegati in catena da due archi tra nodi distinti. */
+    /** Albero di sei nodi e cinque archi. */
     public static NetworkGraph smallGraph() {
-        return graph(3, 2);
+        return graph(6, new int[][]{
+                {1, 2}, {2, 3}, {2, 4}, {4, 5}, {4, 6}
+        });
     }
 
-    /** Cinquanta nodi collegati in catena da 49 archi tra nodi distinti. */
+    /** Albero di venti nodi e diciannove archi. */
     public static NetworkGraph largeSparseGraph() {
-        return graph(50, 49);
+        return graph(20, new int[][]{
+                {1, 2}, {2, 3}, {2, 4}, {3, 5}, {3, 6},
+                {4, 7}, {4, 8}, {5, 9}, {5, 10}, {6, 11},
+                {7, 12}, {7, 13}, {8, 14}, {8, 15}, {9, 16},
+                {10, 17}, {11, 18}, {12, 19}, {14, 20}
+        });
     }
 
-    /** Grafo completo di 50 nodi e 1225 archi tra nodi distinti. */
+    /** Griglia di venti nodi con diagonali e quattro collegamenti aggiuntivi. */
     public static NetworkGraph largeDenseGraph() {
-        return graph(50, 1225);
+        List<int[]> edges = new ArrayList<>();
+        for (int row = 0; row < 5; row++) {
+            for (int column = 0; column < 4; column++) {
+                int node = row * 4 + column + 1;
+                if (column < 3) edges.add(new int[]{node, node + 1});
+                if (row < 4) {
+                    edges.add(new int[]{node, node + 4});
+                    if (column < 3) edges.add(new int[]{node, node + 5});
+                    if (column > 0) edges.add(new int[]{node, node + 3});
+                }
+            }
+        }
+        edges.add(new int[]{1, 10});
+        edges.add(new int[]{4, 11});
+        edges.add(new int[]{9, 18});
+        edges.add(new int[]{12, 19});
+        return graph(20, edges.toArray(new int[0][]));
+    }
+
+    /** I pesi degli archi tra nodi distinti sono ritardi deterministici da 1 a 10. */
+    public static NetworkGraph graph(int count, int[][] edges) {
+        var graph = new BidirectionalWeightedGraph<AbstractNode>();
+        List<AbstractNode> nodes = new ArrayList<>();
+        for (int id = 1; id <= count; id++) {
+            AbstractNode node = new RospinoNode(id, 10);
+            nodes.add(node);
+            graph.addEdge(node, node, new UniformTime(0, 0));
+        }
+        for (int[] edge : edges) {
+            addEdge(graph, nodes, edge[0] - 1, edge[1] - 1);
+        }
+        return new NetworkGraph(graph);
     }
 
     /**
@@ -59,7 +98,7 @@ public final class GraphFixtures {
         return new NetworkGraph(graph);
     }
 
-    private static void addEdge(BidirectionalWeightedGraph<AbstractNode> graph,
+    private static void addEdge(@NonNull BidirectionalWeightedGraph<AbstractNode> graph,
                                 List<AbstractNode> nodes, int i, int j) {
         int delay = 1 + (int) (((long) i + j) % 10);
         graph.addEdge(nodes.get(i), nodes.get(j), new UniformTime(delay, delay));
