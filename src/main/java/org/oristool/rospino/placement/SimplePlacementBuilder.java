@@ -209,7 +209,7 @@ public class SimplePlacementBuilder extends PlacementBuilder {
                 continue;
             }
 
-            Optional<List<AbstractNode>> path = graph.shortestPath(source, candidate);
+            Optional<List<AbstractNode>> path = graph.bestPath(source, candidate);
             if (path.isEmpty()) {
                 return Optional.empty();
             }

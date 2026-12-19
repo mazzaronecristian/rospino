@@ -27,7 +27,7 @@ public interface WeightedGraph<N> {
 
     int edgeCount();
 
-    Optional<List<N>> shortestPath(N from, N to);
+    Optional<List<N>> bestPath(N from, N to);
 
     Optional<List<N>> shortestPathFromCache(N from, N to);
 

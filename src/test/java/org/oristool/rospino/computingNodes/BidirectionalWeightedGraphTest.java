@@ -36,8 +36,8 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("A", "C", new UniformTime(1, 1));
         graph.addEdge("C", "B", new UniformTime(1, 1));
 
-        assertEquals(List.of("A", "C", "B"), graph.shortestPath("A", "B").orElseThrow());
-        assertEquals(List.of("B", "C", "A"), graph.shortestPath("B", "A").orElseThrow());
+        assertEquals(List.of("A", "C", "B"), graph.bestPath("A", "B").orElseThrow());
+        assertEquals(List.of("B", "C", "A"), graph.bestPath("B", "A").orElseThrow());
     }
 
     @Test
@@ -48,12 +48,12 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("C", "B", new UniformTime(2, 2));
 
         assertTrue(graph.shortestPathFromCache("A", "B").isEmpty());
-        List<String> path = graph.shortestPath("A", "B").orElseThrow();
+        List<String> path = graph.bestPath("A", "B").orElseThrow();
 
         assertEquals(List.of("A", "C", "B"), path);
         assertEquals(path, graph.getCacheShortestPath().get("A").get("B"));
         assertSame(path, graph.shortestPathFromCache("A", "B").orElseThrow());
-        assertSame(path, graph.shortestPath("A", "B").orElseThrow());
+        assertSame(path, graph.bestPath("A", "B").orElseThrow());
     }
 
     @Test
@@ -63,14 +63,14 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("B", "C", new UniformTime(1, 1));
         graph.addEdge("C", "D", new UniformTime(1, 1));
 
-        assertEquals(List.of("A", "B"), graph.shortestPath("A", "B").orElseThrow());
-        assertEquals(List.of("D", "C", "B"), graph.shortestPath("D", "B").orElseThrow());
+        assertEquals(List.of("A", "B"), graph.bestPath("A", "B").orElseThrow());
+        assertEquals(List.of("D", "C", "B"), graph.bestPath("D", "B").orElseThrow());
 
         assertEquals(List.of("B", "A"), graph.shortestPathFromCache("B", "A").orElseThrow());
         assertEquals(List.of("B", "C", "D"), graph.shortestPathFromCache("B", "D").orElseThrow());
-        assertEquals(List.of("B", "C", "D"), graph.shortestPath("B", "D").orElseThrow());
+        assertEquals(List.of("B", "C", "D"), graph.bestPath("B", "D").orElseThrow());
 
-        assertEquals(List.of("A", "B", "C", "D"), graph.shortestPath("A", "D").orElseThrow());
+        assertEquals(List.of("A", "B", "C", "D"), graph.bestPath("A", "D").orElseThrow());
         assertEquals(List.of("D", "C", "B", "A"), graph.shortestPathFromCache("D", "A").orElseThrow());
     }
 
@@ -81,11 +81,11 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("A", "C", new UniformTime(1, 1));
         graph.addEdge("C", "B", new UniformTime(1, 1));
 
-        assertEquals(List.of("A", "C", "B"), graph.shortestPath("A", "B").orElseThrow());
+        assertEquals(List.of("A", "C", "B"), graph.bestPath("A", "B").orElseThrow());
         graph.addEdge("A", "B", new UniformTime(1, 1));
 
         assertTrue(graph.shortestPathFromCache("A", "B").isEmpty());
-        assertEquals(List.of("A", "B"), graph.shortestPath("A", "B").orElseThrow());
+        assertEquals(List.of("A", "B"), graph.bestPath("A", "B").orElseThrow());
         assertEquals(List.of("A", "B"), graph.getCacheShortestPath().get("A").get("B"));
     }
 
@@ -98,7 +98,7 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("C", "E", new UniformTime(4, 4));
         graph.addEdge("E", "D", new UniformTime(4, 4));
 
-        assertEquals(List.of("A", "C", "E", "D"), graph.shortestPath("A", "D").orElseThrow());
+        assertEquals(List.of("A", "C", "E", "D"), graph.bestPath("A", "D").orElseThrow());
     }
 
     @Test
@@ -108,7 +108,7 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("A", "C", new UniformTime(2, 2));
         graph.addEdge("C", "B", new UniformTime(2, 2));
 
-        assertEquals(List.of("A", "C", "B"), graph.shortestPath("A", "B").orElseThrow());
+        assertEquals(List.of("A", "C", "B"), graph.bestPath("A", "B").orElseThrow());
     }
 
     @Test
@@ -119,7 +119,7 @@ class BidirectionalWeightedGraphTest {
         graph.addEdge("A", "T", new UniformTime(1, 1));
         graph.addEdge("B", "T", new UniformTime(1, 1));
 
-        assertEquals(List.of("S", "A", "T"), graph.shortestPath("S", "T").orElseThrow());
+        assertEquals(List.of("S", "A", "T"), graph.bestPath("S", "T").orElseThrow());
     }
 
     @Test
@@ -128,9 +128,9 @@ class BidirectionalWeightedGraphTest {
         graph.addNode("A");
         graph.addNode("B");
 
-        assertEquals(List.of("A"), graph.shortestPath("A", "A").orElseThrow());
-        assertTrue(graph.shortestPath("A", "B").isEmpty());
-        assertThrows(NoSuchElementException.class, () -> graph.shortestPath("A", "missing"));
+        assertEquals(List.of("A"), graph.bestPath("A", "A").orElseThrow());
+        assertTrue(graph.bestPath("A", "B").isEmpty());
+        assertThrows(NoSuchElementException.class, () -> graph.bestPath("A", "missing"));
     }
 
     @Test

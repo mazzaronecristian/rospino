@@ -94,7 +94,7 @@ public class BidirectionalWeightedGraph<N> implements WeightedGraph<N> {
      * @return the path including both endpoints, or empty if no path exists
      * @throws NoSuchElementException if either endpoint is not in the graph
      */
-    public Optional<List<N>> shortestPath(N from, N to) {
+    public Optional<List<N>> bestPath(N from, N to) {
         requireNode(from);
         requireNode(to);
         Optional<List<N>> cachedPath = shortestPathFromCache(from, to);

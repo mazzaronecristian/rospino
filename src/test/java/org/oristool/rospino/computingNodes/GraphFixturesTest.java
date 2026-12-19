@@ -14,7 +14,7 @@ class GraphFixturesTest {
             assertEquals(edges + 5, graph.edgeCount());
             for (AbstractNode from : network.getNodes()) {
                 for (AbstractNode to : network.getNodes()) {
-                    assertTrue(graph.shortestPath(from, to).isPresent());
+                    assertTrue(graph.bestPath(from, to).isPresent());
                 }
             }
         }

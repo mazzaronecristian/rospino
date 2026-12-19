@@ -122,7 +122,7 @@ public class Placement {
             if (sourceNode.equals(targetNode)) {
                 continue;
             }
-            List<AbstractNode> path = graph.shortestPath(sourceNode, targetNode)
+            List<AbstractNode> path = graph.bestPath(sourceNode, targetNode)
                     .orElseThrow(() -> new IllegalStateException(
                             "Nessun percorso tra " + dependency.source().name() + " e " + dependency.target().name()));
             List<StochasticTime> weights = new ArrayList<>(path.size() - 1);
@@ -483,7 +483,7 @@ public class Placement {
         }
         for (Dependency edge : edges) {
             AbstractNode from = assignments.get(edge.source()), to = assignments.get(edge.target());
-            if (!from.equals(to) && graph.shortestPath(from, to).isEmpty()) {
+            if (!from.equals(to) && graph.bestPath(from, to).isEmpty()) {
                 throw new IllegalStateException("Nessun percorso tra " + edge.source().name()
                         + " e " + edge.target().name());
             }
