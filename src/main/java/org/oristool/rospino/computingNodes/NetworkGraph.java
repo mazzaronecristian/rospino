@@ -8,15 +8,15 @@ import java.util.Optional;
 import java.util.Set;
 
 public class NetworkGraph {
-    private final BidirectionalWeightedGraph<AbstractNode> graph;
+    private final WeightedGraph<AbstractNode> graph;
     private final Set<AbstractNode> rospinoNodes;
 
-    public NetworkGraph(BidirectionalWeightedGraph<AbstractNode> graph) {
+    public NetworkGraph(WeightedGraph<AbstractNode> graph) {
         this.graph = graph;
         this.rospinoNodes = graph.nodes();
     }
 
-    public BidirectionalWeightedGraph<AbstractNode> getGraph() {
+    public WeightedGraph<AbstractNode> getGraph() {
         return graph;
     }
 

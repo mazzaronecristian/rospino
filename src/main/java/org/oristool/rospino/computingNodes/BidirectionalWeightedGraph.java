@@ -11,7 +11,7 @@ import java.util.*;
  *
  * @param <N> the node type
  */
-public class BidirectionalWeightedGraph<N> {
+public class BidirectionalWeightedGraph<N> implements WeightedGraph<N> {
     private final Map<N, Map<N, StochasticTime>> adjacency = new LinkedHashMap<>();
     private final Map<N, Map<N, List<N>>> cacheShortestPath = new HashMap<>();
 

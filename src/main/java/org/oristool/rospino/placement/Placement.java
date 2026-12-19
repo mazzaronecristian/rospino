@@ -10,7 +10,7 @@ import org.oristool.eulero.modeling.activitytypes.SEQType;
 import org.oristool.eulero.modeling.activitytypes.XORType;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.rospino.computingNodes.AbstractNode;
-import org.oristool.rospino.computingNodes.BidirectionalWeightedGraph;
+import org.oristool.rospino.computingNodes.WeightedGraph;
 import org.oristool.rospino.computingNodes.NetworkGraph;
 
 import java.util.ArrayList;
@@ -71,7 +71,7 @@ public class Placement {
         if (workflowBuilt) {
             return root;
         }
-        BidirectionalWeightedGraph<AbstractNode> graph =
+        WeightedGraph<AbstractNode> graph =
                 Objects.requireNonNull(networkGraph, "Grafo di rete mancante").getGraph();
 
         if (hasAdjacentXors(root)) {
@@ -452,7 +452,7 @@ public class Placement {
         return false;
     }
 
-    private void prevalidate(Activity root, BidirectionalWeightedGraph<AbstractNode> graph) {
+    private void prevalidate(Activity root, WeightedGraph<AbstractNode> graph) {
         Map<Activity, Boundaries> bounds = new IdentityHashMap<>();
         Set<Dependency> edges = new LinkedHashSet<>();
         findBoundaries(root, bounds, edges);

@@ -7,7 +7,6 @@ import java.util.*;
  * I nodi sono identificati da un tipo generico T (tipicamente String o Integer).
  * La struttura interna è una mappa di adiacenza: nodo → lista di archi.
  */
-//TODO: Implementare interfaccia Graph<N>
 public class StronglyConnectedWeightedGraph<N, K> {
 
     // -------------------------------------------------------------------------

@@ -5,7 +5,7 @@ import org.oristool.eulero.modeling.Composite;
 import org.oristool.eulero.modeling.Simple;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.rospino.computingNodes.AbstractNode;
-import org.oristool.rospino.computingNodes.BidirectionalWeightedGraph;
+import org.oristool.rospino.computingNodes.WeightedGraph;
 import org.oristool.rospino.computingNodes.NetworkGraph;
 
 import java.math.BigDecimal;
@@ -33,7 +33,7 @@ public class SimplePlacementBuilder extends PlacementBuilder {
     public Placement build() {
         Service service = Objects.requireNonNull(getWorkflow(), "Workflow mancante");
         NetworkGraph network = Objects.requireNonNull(getNetworkGraph(), "Grafo di rete mancante");
-        BidirectionalWeightedGraph<AbstractNode> graph = network.getGraph();
+        WeightedGraph<AbstractNode> graph = network.getGraph();
 
         service = JoinActivityEnricher.enrich(service);
 
@@ -198,7 +198,7 @@ public class SimplePlacementBuilder extends PlacementBuilder {
     private Optional<BigDecimal> delayCost(Set<Simple> predecessors,
                                            Map<Activity, AbstractNode> assignments,
                                            AbstractNode candidate,
-                                           BidirectionalWeightedGraph<AbstractNode> graph) {
+                                           WeightedGraph<AbstractNode> graph) {
         BigDecimal total = BigDecimal.ZERO;
         for (Simple predecessor : predecessors) {
             AbstractNode source = assignments.get(predecessor);
