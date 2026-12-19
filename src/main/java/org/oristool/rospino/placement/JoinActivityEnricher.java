@@ -20,7 +20,7 @@ public class JoinActivityEnricher {
      * Enriches the service tree in place and returns a Service that also contains the new Simples.
      * The original resource requirements are preserved; generated joins require no cores.
      */
-    public Service enrich(Service service) {
+    public static Service enrich(Service service) {
         Objects.requireNonNull(service, "Service mancante");
         Set<String> names = new HashSet<>();
         collectNames(service.getActivity(), names);
@@ -38,7 +38,7 @@ public class JoinActivityEnricher {
         return enriched;
     }
 
-    private void enrichActivity(Activity activity, Set<String> names) {
+    private static void enrichActivity(Activity activity, Set<String> names) {
         if (!(activity instanceof Composite)) {
             return;
         }
@@ -84,7 +84,7 @@ public class JoinActivityEnricher {
         }
     }
 
-    private Activity firstActivity(Activity activity) {
+    private static Activity firstActivity(Activity activity) {
         Activity current = activity;
         while (current.type() == ActivityEnumType.SEQ && current.activities() != null
                 && !current.activities().isEmpty()) {
@@ -93,7 +93,7 @@ public class JoinActivityEnricher {
         return current;
     }
 
-    private Activity lastActivity(Activity activity) {
+    private static Activity lastActivity(Activity activity) {
         Activity current = activity;
         while (current.type() == ActivityEnumType.SEQ && current.activities() != null
                 && !current.activities().isEmpty()) {
@@ -102,7 +102,7 @@ public class JoinActivityEnricher {
         return current;
     }
 
-    private void collectNames(Activity activity, Set<String> names) {
+    private static void collectNames(Activity activity, Set<String> names) {
         names.add(activity.name());
         if (activity.activities() != null) {
             for (Activity child : activity.activities()) {
@@ -111,7 +111,7 @@ public class JoinActivityEnricher {
         }
     }
 
-    private String uniqueName(String base, Set<String> names) {
+    private static String uniqueName(String base, Set<String> names) {
         String name = base;
         for (int suffix = 2; !names.add(name); suffix++) {
             name = base + "_" + suffix;

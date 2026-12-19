@@ -67,6 +67,23 @@ class ServiceTest {
                 () -> service.getResourcesPerSimple().put(simple, 3));
     }
 
+    @Test
+    void readOnlyResourceMapReflectsSubsequentUpdates() {
+        Simple first = simple("first");
+        Simple second = simple("second");
+        Service service = new Service(composite(first, second));
+        Map<Simple, Integer> view = service.getResourcesPerSimple();
+
+        assertEquals(Map.of(first, 1, second, 1), view);
+        service.setResourcesRequired(first, 3);
+        assertEquals(Map.of(first, 3, second, 1), view);
+        service.setResourcesRequired(second, 0);
+        assertEquals(Map.of(first, 3, second, 0), view);
+        service.setResourcesRequired(first, 5);
+        assertEquals(Map.of(first, 5, second, 0), view);
+        assertEquals(service.getResourcesPerSimple(), view);
+    }
+
     private static Composite composite(Activity... children) {
         Composite composite = new Composite();
         composite.setActivities(List.of(children));

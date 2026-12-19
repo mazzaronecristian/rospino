@@ -35,7 +35,7 @@ public class SimplePlacementBuilder extends PlacementBuilder {
         NetworkGraph network = Objects.requireNonNull(getNetworkGraph(), "Grafo di rete mancante");
         BidirectionalWeightedGraph<AbstractNode> graph = network.getGraph();
 
-        service = new JoinActivityEnricher().enrich(service);
+        service = JoinActivityEnricher.enrich(service);
 
         List<Activity> sortedActivities = topologicalSort(service);
         Map<Simple, Set<Simple>> predecessors = dependencies(service);

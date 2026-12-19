@@ -15,7 +15,6 @@ import java.util.Set;
 public class Service {
     private final Activity activity;
     private final Map<Simple, Integer> resourcesPerSimple = new LinkedHashMap<>();
-    private final Map<Simple, Integer> readOnlyResourcesPerSimple = Collections.unmodifiableMap(resourcesPerSimple);
 
     public Service(Activity activity) {
         this.activity = Objects.requireNonNull(activity, "Activity cannot be null");
@@ -28,7 +27,7 @@ public class Service {
 
     /** Returns an unmodifiable map in activity traversal order. */
     public Map<Simple, Integer> getResourcesPerSimple() {
-        return readOnlyResourcesPerSimple;
+        return Collections.unmodifiableMap(resourcesPerSimple);
     }
 
     /** Sets the non-negative resource requirement for a simple contained in this service. */
