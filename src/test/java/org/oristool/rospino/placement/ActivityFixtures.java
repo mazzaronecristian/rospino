@@ -92,6 +92,117 @@ public final class ActivityFixtures {
         return ModelFactory.sequence(simple("a"), ModelFactory.forkJoin(first, second), simple("h"));
     }
 
+    /** Tre rami paralleli: una scelta tra sequenza e parallelismo, una scelta
+     * seguita da una sequenza e un ulteriore fork/join annidato.
+     * I blocchi A, B e C sono espansi sotto lo schema principale.
+     * <pre>
+     * (o)-[a]-(o)-[AND fork]-+-(o)-[A]-(o)-+-[AND join]-(o)-[o]-(o)
+     *                        +-(o)-[B]-(o)-+
+     *                        +-(o)-[C]-(o)-+
+     *
+     * A: (o)- XOR -+-(o)-[b]-(o)-[c]-(o)------------------+- XOR -(o)
+     *              |             +-(o)-[d]-(o)-+           |
+     *              +-(o)-[AND fork]         [AND join]-(o)-+
+     *                            +-(o)-[e]-(o)-+
+     *
+     * B: (o)-[f]-(o)- XOR -+-(o)-[g]-(o)-+- XOR -(o)-[j]-(o)
+     *                      +-(o)-[h]-(o)-+
+     *                      +-(o)-[i]-(o)-+
+     *
+     * C: (o)-[AND fork]-+-(o)-[k]-(o)-[l]-(o)-+-[AND join]-(o)
+     *                   +-(o)-[m]-(o)-[n]-(o)-+
+     *
+     * Probabilità XOR: A 0,4/0,6; B 0,2/0,3/0,5.
+     * </pre>
+     */
+    public static Composite threeParallelBranches() {
+        Composite first = ModelFactory.XOR(List.of(0.4, 0.6),
+                ModelFactory.sequence(simple("b"), simple("c")),
+                ModelFactory.forkJoin(simple("d"), simple("e")));
+        Composite second = ModelFactory.sequence(simple("f"),
+                ModelFactory.XOR(List.of(0.2, 0.3, 0.5), simple("g"), simple("h"), simple("i")),
+                simple("j"));
+        Composite third = ModelFactory.forkJoin(
+                ModelFactory.sequence(simple("k"), simple("l")),
+                ModelFactory.sequence(simple("m"), simple("n")));
+        return ModelFactory.sequence(simple("a"), ModelFactory.forkJoin(first, second, third), simple("o"));
+    }
+
+    /** Una scelta fra tre percorsi complessi, ciascuno con scelte o parallelismi annidati.
+     * I blocchi A, B e C sono espansi sotto lo schema principale.
+     * <pre>
+     * (o)-[a]-(o)- XOR -+-(o)-[A]-(o)-+- XOR -(o)-[p]-(o)
+     *                   +-(o)-[B]-(o)-+
+     *                   +-(o)-[C]-(o)-+
+     *
+     * A: (o)-[AND fork]-+-(o)-[b]-(o)- XOR -+-(o)-[c]-(o)-+- XOR -(o)-+-[AND join]-(o)
+     *                   |                   +-(o)-[d]-(o)-+           |
+     *                   +-(o)-[e]-(o)-[f]-(o)-------------------------+
+     *
+     * B: (o)-[g]-(o)-[AND fork]-+-(o)-[h]-(o)-+-[AND join]-(o)-[j]-(o)
+     *                           +-(o)-[i]-(o)-+
+     *
+     * C: (o)- XOR -+-(o)-[k]-(o)-[l]-(o)------------------+- XOR -(o)-[o]-(o)
+     *              |             +-(o)-[m]-(o)-+           |
+     *              +-(o)-[AND fork]         [AND join]-(o)-+
+     *                            +-(o)-[n]-(o)-+
+     *
+     * Probabilità XOR: scelta esterna 0,2/0,3/0,5; A 0,5/0,5; C 0,4/0,6.
+     * </pre>
+     */
+    public static Composite complexAlternativePaths() {
+        Composite first = ModelFactory.forkJoin(
+                ModelFactory.sequence(simple("b"),
+                        ModelFactory.XOR(List.of(0.5, 0.5), simple("c"), simple("d"))),
+                ModelFactory.sequence(simple("e"), simple("f")));
+        Composite second = ModelFactory.sequence(simple("g"),
+                ModelFactory.forkJoin(simple("h"), simple("i")), simple("j"));
+        Composite third = ModelFactory.sequence(
+                ModelFactory.XOR(List.of(0.4, 0.6),
+                        ModelFactory.sequence(simple("k"), simple("l")),
+                        ModelFactory.forkJoin(simple("m"), simple("n"))), simple("o"));
+        return ModelFactory.sequence(simple("a"),
+                ModelFactory.XOR(List.of(0.2, 0.3, 0.5), first, second, third), simple("p"));
+    }
+
+    /** Due fasi parallele consecutive, collegate da una scelta fra percorsi composti.
+     * I blocchi A, B e C sono espansi sotto lo schema principale.
+     * <pre>
+     * (o)-[a]-(o)-[A]-(o)-[B]-(o)-[C]-(o)-[p]-(o)
+     *
+     * A: (o)-[AND fork]-+-(o)-[b]-(o)-[c]-(o)-------------------------+-[AND join]-(o)
+     *                   |              +-(o)-[d]-(o)-+                 |
+     *                   +-(o)- XOR ----+             +---- XOR -(o)----+
+     *                                  +-(o)-[e]-(o)-+
+     *
+     * B: (o)- XOR -+-(o)-[f]-(o)-[g]-(o)------------------+- XOR -(o)
+     *              |             +-(o)-[h]-(o)-+           |
+     *              +-(o)-[AND fork]         [AND join]-(o)-+
+     *                            +-(o)-[i]-(o)-+
+     *
+     * C: (o)-[AND fork]-+-(o)-[j]-(o)- XOR -+-(o)-[k]-(o)-+- XOR -(o)-----+-[AND join]-(o)
+     *                   |                   +-(o)-[l]-(o)-+               |
+     *                   |             +-(o)-[m]-(o)-+                     |
+     *                   +-(o)-[AND fork]         [AND join]-(o)-[o]-(o)---+
+     *                                 +-(o)-[n]-(o)-+
+     *
+     * Probabilità XOR: A 0,3/0,7; B 0,5/0,5; C 0,4/0,6.
+     * </pre>
+     */
+    public static Composite consecutiveParallelStages() {
+        Composite first = ModelFactory.forkJoin(
+                ModelFactory.sequence(simple("b"), simple("c")),
+                ModelFactory.XOR(List.of(0.3, 0.7), simple("d"), simple("e")));
+        Composite choice = ModelFactory.XOR(List.of(0.5, 0.5),
+                ModelFactory.sequence(simple("f"), simple("g")),
+                ModelFactory.forkJoin(simple("h"), simple("i")));
+        Composite second = ModelFactory.forkJoin(
+                ModelFactory.sequence(simple("j"),
+                        ModelFactory.XOR(List.of(0.4, 0.6), simple("k"), simple("l"))),
+                ModelFactory.sequence(ModelFactory.forkJoin(simple("m"), simple("n")), simple("o")));
+        return ModelFactory.sequence(simple("a"), first, choice, second, simple("p"));
+    }
+
     private static Simple simple(String name) {
         return new Simple(name, new UniformTime(1, 1));
     }

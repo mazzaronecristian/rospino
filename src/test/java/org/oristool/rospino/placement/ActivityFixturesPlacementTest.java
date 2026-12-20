@@ -17,7 +17,10 @@ class ActivityFixturesPlacementTest {
                 ActivityFixtures::choiceThenSequence,
                 ActivityFixtures::parallelSequences,
                 ActivityFixtures::choiceWithParallelBranch,
-                ActivityFixtures::nestedParallelChoices);
+                ActivityFixtures::nestedParallelChoices,
+                ActivityFixtures::threeParallelBranches,
+                ActivityFixtures::complexAlternativePaths,
+                ActivityFixtures::consecutiveParallelStages);
         List<Supplier<NetworkGraph>> graphs = List.of(
                 GraphFixtures::smallGraph, GraphFixtures::largeSparseGraph, GraphFixtures::largeDenseGraph);
         return activities.stream().flatMap(activity -> graphs.stream()

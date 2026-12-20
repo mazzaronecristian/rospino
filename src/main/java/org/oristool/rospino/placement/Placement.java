@@ -289,13 +289,8 @@ public class Placement {
         }
         // A successor of an XOR waits for the selected branch to finish, rather
         // than requiring a hop from every mutually exclusive alternative.
-        Activity sourceXor = null;
-        for (int i = common; i < sourcePath.size() - 1; i++) {
-            if (sourcePath.get(i).type() == ActivityEnumType.XOR) {
-                sourceXor = sourcePath.get(i);
-                break;
-            }
-        }
+        Activity sourceXor = leavingComposite && sourcePath.get(common).type() == ActivityEnumType.XOR
+                ? sourcePath.get(common) : null;
         Activity destination = enteringComposite ? targetPath.get(common) : target;
         if (sourceXor != null && !destination.pre().contains(sourceXor)) {
             destination.addPrecondition(sourceXor);
@@ -337,6 +332,16 @@ public class Placement {
                 sequence.setActivities(branch);
             } else {
                 sequence = ModelFactory.sequence(branch.toArray(Activity[]::new));
+            }
+            if (parent instanceof Composite composite && parent.getType() != null) {
+                if (anchor.pre().contains(composite.begin())) {
+                    anchor.removePrecondition(composite.begin());
+                    sequence.addPrecondition(composite.begin());
+                }
+                if (composite.end().pre().contains(anchor)) {
+                    composite.end().removePrecondition(anchor);
+                    composite.end().addPrecondition(sequence);
+                }
             }
             children.set(index, sequence);
         } else {
