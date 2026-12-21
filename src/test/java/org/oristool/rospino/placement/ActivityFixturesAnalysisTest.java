@@ -26,9 +26,12 @@ class ActivityFixturesAnalysisTest {
 
     static Stream<Arguments> scenarios() {
         List<WorkflowFixture> workflows = List.of(
+                new WorkflowFixture("sequence", ActivityFixtures::sequence),
+                new WorkflowFixture("choiceThenSequence", ActivityFixtures::choiceThenSequence),
+                new WorkflowFixture("choiceWithParallelBranch", ActivityFixtures::choiceWithParallelBranch),
                 new WorkflowFixture("parallelSequences", ActivityFixtures::parallelSequences),
                 new WorkflowFixture("nestedParallelChoices", ActivityFixtures::nestedParallelChoices),
-                new WorkflowFixture("choiceWithParallelBranch", ActivityFixtures::choiceWithParallelBranch),
+                new WorkflowFixture("threeParallelBranches", ActivityFixtures::threeParallelBranches),
                 new WorkflowFixture("consecutiveParallelStages", ActivityFixtures::consecutiveParallelStages),
                 new WorkflowFixture("complexAlternativePaths", ActivityFixtures::complexAlternativePaths));
         // graph collega sempre i nodi in catena prima di aggiungere altri archi.
