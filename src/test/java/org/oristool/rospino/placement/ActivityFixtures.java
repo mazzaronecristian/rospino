@@ -3,13 +3,17 @@ package org.oristool.rospino.placement;
 import org.oristool.eulero.modeling.Composite;
 import org.oristool.eulero.modeling.ModelFactory;
 import org.oristool.eulero.modeling.Simple;
+import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
 
 import java.util.List;
+import java.util.Map;
 
 /** Workflow well nested per i test; ogni chiamata crea nuove attività.
  * Negli schemi, {@code (o)} è un posto e {@code [x]} una transizione.
  * AND indica fork/join sincronizzati; XOR indica scelta e ricongiungimento.
+ * Gli overload con mappa ricevono una distribuzione per nome di attività.
+ * Ogni distribuzione fornita viene copiata. Per i nomi assenti la durata è 1.
  */
 public final class ActivityFixtures {
     private ActivityFixtures() { }
@@ -20,7 +24,11 @@ public final class ActivityFixtures {
      * </pre>
      */
     public static Composite sequence() {
-        return ModelFactory.sequence(simple("a"), simple("b"), simple("c"));
+        return sequence(Map.of());
+    }
+
+    public static Composite sequence(Map<String, ? extends StochasticTime> times) {
+        return ModelFactory.sequence(simple("a", times), simple("b", times), simple("c", times));
     }
 
     /** Scelta esclusiva seguita da un'attività comune.
@@ -32,9 +40,13 @@ public final class ActivityFixtures {
      * Le alternative hanno probabilità rispettivamente 0,4 e 0,6.
      */
     public static Composite choiceThenSequence() {
+        return choiceThenSequence(Map.of());
+    }
+
+    public static Composite choiceThenSequence(Map<String, ? extends StochasticTime> times) {
         return ModelFactory.sequence(
-                ModelFactory.XOR(List.of(0.4, 0.6), simple("a"), simple("b")),
-                simple("c"));
+                ModelFactory.XOR(List.of(0.4, 0.6), simple("a", times), simple("b", times)),
+                simple("c", times));
     }
 
     /** Due rami paralleli, uno dei quali contiene una sequenza.
@@ -47,9 +59,13 @@ public final class ActivityFixtures {
      * </pre>
      */
     public static Composite parallelSequences() {
+        return parallelSequences(Map.of());
+    }
+
+    public static Composite parallelSequences(Map<String, ? extends StochasticTime> times) {
         return ModelFactory.sequence(
-                ModelFactory.forkJoin(ModelFactory.sequence(simple("a"), simple("b")), simple("c")),
-                simple("d"));
+                ModelFactory.forkJoin(ModelFactory.sequence(simple("a", times), simple("b", times)), simple("c", times)),
+                simple("d", times));
     }
 
     /** Una scelta contiene una composizione parallela in uno dei rami.
@@ -66,10 +82,14 @@ public final class ActivityFixtures {
      * I due rami XOR hanno probabilità 0,5.
      */
     public static Composite choiceWithParallelBranch() {
-        return ModelFactory.sequence(simple("a"),
+        return choiceWithParallelBranch(Map.of());
+    }
+
+    public static Composite choiceWithParallelBranch(Map<String, ? extends StochasticTime> times) {
+        return ModelFactory.sequence(simple("a", times),
                 ModelFactory.XOR(List.of(0.5, 0.5),
-                        ModelFactory.forkJoin(simple("b"), simple("c")), simple("d")),
-                simple("e"));
+                        ModelFactory.forkJoin(simple("b", times), simple("c", times)), simple("d", times)),
+                simple("e", times));
     }
 
     /** Due rami paralleli contengono ciascuno una scelta o una sequenza.
@@ -85,11 +105,15 @@ public final class ActivityFixtures {
      * Le probabilità delle scelte sono 0,3/0,7 e 0,5/0,5.
      */
     public static Composite nestedParallelChoices() {
+        return nestedParallelChoices(Map.of());
+    }
+
+    public static Composite nestedParallelChoices(Map<String, ? extends StochasticTime> times) {
         Composite first = ModelFactory.sequence(
-                ModelFactory.XOR(List.of(0.3, 0.7), simple("b"), simple("c")), simple("d"));
-        Composite second = ModelFactory.sequence(simple("e"),
-                ModelFactory.XOR(List.of(0.5, 0.5), simple("f"), simple("g")));
-        return ModelFactory.sequence(simple("a"), ModelFactory.forkJoin(first, second), simple("h"));
+                ModelFactory.XOR(List.of(0.3, 0.7), simple("b", times), simple("c", times)), simple("d", times));
+        Composite second = ModelFactory.sequence(simple("e", times),
+                ModelFactory.XOR(List.of(0.5, 0.5), simple("f", times), simple("g", times)));
+        return ModelFactory.sequence(simple("a", times), ModelFactory.forkJoin(first, second), simple("h", times));
     }
 
     /** Tre rami paralleli: una scelta tra sequenza e parallelismo, una scelta
@@ -116,16 +140,20 @@ public final class ActivityFixtures {
      * </pre>
      */
     public static Composite threeParallelBranches() {
+        return threeParallelBranches(Map.of());
+    }
+
+    public static Composite threeParallelBranches(Map<String, ? extends StochasticTime> times) {
         Composite first = ModelFactory.XOR(List.of(0.4, 0.6),
-                ModelFactory.sequence(simple("b"), simple("c")),
-                ModelFactory.forkJoin(simple("d"), simple("e")));
-        Composite second = ModelFactory.sequence(simple("f"),
-                ModelFactory.XOR(List.of(0.2, 0.3, 0.5), simple("g"), simple("h"), simple("i")),
-                simple("j"));
+                ModelFactory.sequence(simple("b", times), simple("c", times)),
+                ModelFactory.forkJoin(simple("d", times), simple("e", times)));
+        Composite second = ModelFactory.sequence(simple("f", times),
+                ModelFactory.XOR(List.of(0.2, 0.3, 0.5), simple("g", times), simple("h", times), simple("i", times)),
+                simple("j", times));
         Composite third = ModelFactory.forkJoin(
-                ModelFactory.sequence(simple("k"), simple("l")),
-                ModelFactory.sequence(simple("m"), simple("n")));
-        return ModelFactory.sequence(simple("a"), ModelFactory.forkJoin(first, second, third), simple("o"));
+                ModelFactory.sequence(simple("k", times), simple("l", times)),
+                ModelFactory.sequence(simple("m", times), simple("n", times)));
+        return ModelFactory.sequence(simple("a", times), ModelFactory.forkJoin(first, second, third), simple("o", times));
     }
 
     /** Una scelta fra tre percorsi complessi, ciascuno con scelte o parallelismi annidati.
@@ -151,18 +179,22 @@ public final class ActivityFixtures {
      * </pre>
      */
     public static Composite complexAlternativePaths() {
+        return complexAlternativePaths(Map.of());
+    }
+
+    public static Composite complexAlternativePaths(Map<String, ? extends StochasticTime> times) {
         Composite first = ModelFactory.forkJoin(
-                ModelFactory.sequence(simple("b"),
-                        ModelFactory.XOR(List.of(0.5, 0.5), simple("c"), simple("d"))),
-                ModelFactory.sequence(simple("e"), simple("f")));
-        Composite second = ModelFactory.sequence(simple("g"),
-                ModelFactory.forkJoin(simple("h"), simple("i")), simple("j"));
+                ModelFactory.sequence(simple("b", times),
+                        ModelFactory.XOR(List.of(0.5, 0.5), simple("c", times), simple("d", times))),
+                ModelFactory.sequence(simple("e", times), simple("f", times)));
+        Composite second = ModelFactory.sequence(simple("g", times),
+                ModelFactory.forkJoin(simple("h", times), simple("i", times)), simple("j", times));
         Composite third = ModelFactory.sequence(
                 ModelFactory.XOR(List.of(0.4, 0.6),
-                        ModelFactory.sequence(simple("k"), simple("l")),
-                        ModelFactory.forkJoin(simple("m"), simple("n"))), simple("o"));
-        return ModelFactory.sequence(simple("a"),
-                ModelFactory.XOR(List.of(0.2, 0.3, 0.5), first, second, third), simple("p"));
+                        ModelFactory.sequence(simple("k", times), simple("l", times)),
+                        ModelFactory.forkJoin(simple("m", times), simple("n", times))), simple("o", times));
+        return ModelFactory.sequence(simple("a", times),
+                ModelFactory.XOR(List.of(0.2, 0.3, 0.5), first, second, third), simple("p", times));
     }
 
     /** Due fasi parallele consecutive, collegate da una scelta fra percorsi composti.
@@ -190,20 +222,25 @@ public final class ActivityFixtures {
      * </pre>
      */
     public static Composite consecutiveParallelStages() {
-        Composite first = ModelFactory.forkJoin(
-                ModelFactory.sequence(simple("b"), simple("c")),
-                ModelFactory.XOR(List.of(0.3, 0.7), simple("d"), simple("e")));
-        Composite choice = ModelFactory.XOR(List.of(0.5, 0.5),
-                ModelFactory.sequence(simple("f"), simple("g")),
-                ModelFactory.forkJoin(simple("h"), simple("i")));
-        Composite second = ModelFactory.forkJoin(
-                ModelFactory.sequence(simple("j"),
-                        ModelFactory.XOR(List.of(0.4, 0.6), simple("k"), simple("l"))),
-                ModelFactory.sequence(ModelFactory.forkJoin(simple("m"), simple("n")), simple("o")));
-        return ModelFactory.sequence(simple("a"), first, choice, second, simple("p"));
+        return consecutiveParallelStages(Map.of());
     }
 
-    private static Simple simple(String name) {
-        return new Simple(name, new UniformTime(1, 1));
+    public static Composite consecutiveParallelStages(Map<String, ? extends StochasticTime> times) {
+        Composite first = ModelFactory.forkJoin(
+                ModelFactory.sequence(simple("b", times), simple("c", times)),
+                ModelFactory.XOR(List.of(0.3, 0.7), simple("d", times), simple("e", times)));
+        Composite choice = ModelFactory.XOR(List.of(0.5, 0.5),
+                ModelFactory.sequence(simple("f", times), simple("g", times)),
+                ModelFactory.forkJoin(simple("h", times), simple("i", times)));
+        Composite second = ModelFactory.forkJoin(
+                ModelFactory.sequence(simple("j", times),
+                        ModelFactory.XOR(List.of(0.4, 0.6), simple("k", times), simple("l", times))),
+                ModelFactory.sequence(ModelFactory.forkJoin(simple("m", times), simple("n", times)), simple("o", times)));
+        return ModelFactory.sequence(simple("a", times), first, choice, second, simple("p", times));
+    }
+
+    private static Simple simple(String name, Map<String, ? extends StochasticTime> times) {
+        StochasticTime time = times.get(name);
+        return new Simple(name, time == null ? new UniformTime(1, 1) : time.clone());
     }
 }
