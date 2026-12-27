@@ -79,8 +79,13 @@ class PlacementCasesTest {
         assertSame(d12, find(resultChoice.activities().getFirst(), "a_c_hop1").getPdf());
         assertSame(d12, find(resultChoice.activities().getFirst(), "a_d_hop1").getPdf());
         assertSame(d23, find(resultChoice.activities().getFirst(), "a_d_hop2").getPdf());
-        assertSame(d23, find(resultChoice.activities().getLast(), "b_d_hop1").getPdf());
-        assertNull(findOptional(resultChoice.activities().getLast(), "b_c_hop1"));
+        Activity secondBranch = resultChoice.activities().getLast();
+        Activity secondFork = secondBranch.activities().getLast();
+        Simple localC = assertInstanceOf(Simple.class, secondFork.activities().getFirst());
+        Simple copiedD = assertInstanceOf(Simple.class, secondFork.activities().getLast().activities().getLast());
+        assertNotSame(c, localC);
+        assertNotSame(d, copiedD);
+        assertSame(d23, find(secondBranch, "b_" + copiedD.name() + "_hop1").getPdf());
         assertEquals(List.of(0.4, 0.6),
                 ((org.oristool.eulero.modeling.activitytypes.XORType) resultChoice.getType()).probs());
     }

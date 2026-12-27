@@ -71,7 +71,7 @@ class JoinActivityEnricherTest {
         RospinoNode node = new RospinoNode(1, 6);
         BidirectionalWeightedGraph<AbstractNode> graph = new BidirectionalWeightedGraph<>();
         graph.addNode(node);
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(original);
         builder.setNetworkGraph(new NetworkGraph(graph));
 

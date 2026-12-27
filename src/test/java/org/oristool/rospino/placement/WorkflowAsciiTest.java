@@ -39,7 +39,7 @@ class WorkflowAsciiTest {
         graph.addNode(first);
         graph.addNode(second);
         graph.addEdge(first, second, new UniformTime(1, 1));
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(service);
         builder.setNetworkGraph(new NetworkGraph(graph));
 
@@ -97,7 +97,7 @@ class WorkflowAsciiTest {
         graph.addEdge(first, second, new UniformTime(1, 1));
         graph.addEdge(second, third, new UniformTime(2, 2));
         graph.addEdge(first, third, new UniformTime(1, 1));
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(service);
         builder.setNetworkGraph(new NetworkGraph(graph));
 

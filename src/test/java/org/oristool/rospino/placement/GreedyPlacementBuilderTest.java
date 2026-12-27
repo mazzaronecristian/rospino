@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class SimplePlacementBuilderTest {
-    private final SimplePlacementBuilder builder = new SimplePlacementBuilder();
+class GreedyPlacementBuilderTest {
+    private final GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
 
     @Test
     void ignoresCompositeBoundariesButKeepsSequenceDependencies() {
@@ -186,7 +186,7 @@ class SimplePlacementBuilderTest {
     }
 
     private static Placement build(Service service, BidirectionalWeightedGraph<AbstractNode> graph) {
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(service);
         builder.setNetworkGraph(new NetworkGraph(graph));
         return builder.build();

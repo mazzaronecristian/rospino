@@ -26,7 +26,7 @@ class PlacementFailureTest {
         service.setResourcesRequired(last, 3);
 
         NetworkGraph graph = GraphFixtures.graph(2, new int[][]{{1, 2}}, 2, 2);
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(service);
         builder.setNetworkGraph(graph);
 
@@ -85,7 +85,7 @@ class PlacementFailureTest {
         }, 3, 3, 3, 3, 3, 3);
         var initialCores = graph.getNodes().stream()
                 .collect(java.util.stream.Collectors.toMap(node -> node, AbstractNode::getAvailableCores));
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(service);
         builder.setNetworkGraph(graph);
 
@@ -142,7 +142,7 @@ class PlacementFailureTest {
                                                                   String failingActivity) {
         var initialCores = graph.getNodes().stream()
                 .collect(java.util.stream.Collectors.toMap(node -> node, node -> node.getAvailableCores()));
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(service);
         builder.setNetworkGraph(graph);
 

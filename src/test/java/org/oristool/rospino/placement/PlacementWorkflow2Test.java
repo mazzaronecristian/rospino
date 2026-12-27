@@ -157,7 +157,7 @@ class PlacementWorkflow2Test {
     }
 
     @Test
-    void selectedXorBranchForksIndependentTransfers() {
+    void selectedXorBranchForksIndependentTransfersAndActivities() {
         Simple a = simple("a"), b = simple("b"), c = simple("c"), d = simple("d");
         Composite choice = ModelFactory.XOR(List.of(0.5, 0.5), a, b);
         Composite parallel = ModelFactory.forkJoin(c, d);
@@ -176,10 +176,11 @@ class PlacementWorkflow2Test {
         assertEquals(ActivityEnumType.AND, transfers.type());
         assertEquals(2, transfers.activities().size());
         assertEquals(List.of(transfers), selectedBranch.end().pre());
-        assertEquals(List.of(hop(root, "a_c_hop1")), transfers.activities().getFirst().activities());
-        assertEquals(List.of(hop(root, "a_d_hop1"), hop(root, "a_d_hop2")),
+        assertEquals(List.of(hop(root, "a_c_hop1"), c), transfers.activities().getFirst().activities());
+        assertEquals(List.of(hop(root, "a_d_hop1"), hop(root, "a_d_hop2"), d),
                 transfers.activities().getLast().activities());
-        assertEquals(List.of(choice), parallel.pre());
+        assertEquals(List.of(choice), root.activities());
+        assertSame(parallel, transfers);
         org.oristool.petrinet.PetriNet pn = new org.oristool.petrinet.PetriNet();
         assertDoesNotThrow(() -> root.buildSTPN(pn, pn.addPlace("input"), pn.addPlace("output"), 0));
     }

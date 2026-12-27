@@ -11,7 +11,7 @@ import org.oristool.rospino.computingNodes.NetworkGraph;
 import java.math.BigDecimal;
 import java.util.*;
 
-public class SimplePlacementBuilder extends PlacementBuilder {
+public class GreedyPlacementBuilder extends PlacementBuilder {
     /**
      * Costruisce un placement delle attività {@link Simple} del workflow sulla rete configurata.
      * Prima dell'assegnazione arricchisce l'albero del workflow con le Simple di join necessarie;

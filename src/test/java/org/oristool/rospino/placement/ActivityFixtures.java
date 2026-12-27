@@ -3,9 +3,11 @@ package org.oristool.rospino.placement;
 import org.oristool.eulero.modeling.Composite;
 import org.oristool.eulero.modeling.ModelFactory;
 import org.oristool.eulero.modeling.Simple;
+import org.oristool.eulero.modeling.stochastictime.DeterministicTime;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -13,7 +15,7 @@ import java.util.Map;
  * Negli schemi, {@code (o)} è un posto e {@code [x]} una transizione.
  * AND indica fork/join sincronizzati; XOR indica scelta e ricongiungimento.
  * Gli overload con mappa ricevono una distribuzione per nome di attività.
- * Ogni distribuzione fornita viene copiata. Per i nomi assenti la durata è 1.
+ * Ogni distribuzione fornita viene copiata. Negli overload con mappa, per i nomi assenti la durata è 1.
  */
 public final class ActivityFixtures {
     private ActivityFixtures() { }
@@ -237,6 +239,54 @@ public final class ActivityFixtures {
                         ModelFactory.XOR(List.of(0.4, 0.6), simple("k", times), simple("l", times))),
                 ModelFactory.sequence(ModelFactory.forkJoin(simple("m", times), simple("n", times)), simple("o", times)));
         return ModelFactory.sequence(simple("a", times), first, choice, second, simple("p", times));
+    }
+
+    /** Caso 1 della mail, SEQ(a, XOR(b, c)). */
+    public static Composite simpleThenChoice() {
+        return simpleThenChoice(Map.of("a", deterministic(1), "b", deterministic(2), "c", deterministic(2)));
+    }
+
+    public static Composite simpleThenChoice(Map<String, ? extends StochasticTime> times) {
+        return ModelFactory.sequence(simple("a", times),
+                ModelFactory.XOR(List.of(0.4, 0.6), simple("b", times), simple("c", times)));
+    }
+
+    /** Caso 2 della mail, SEQ(AND(a, b), c). */
+    public static Composite parallelThenSimple() {
+        return parallelThenSimple(Map.of("a", deterministic(4), "b", deterministic(1), "c", deterministic(2)));
+    }
+
+    public static Composite parallelThenSimple(Map<String, ? extends StochasticTime> times) {
+        return ModelFactory.sequence(
+                ModelFactory.forkJoin(simple("a", times), simple("b", times)), simple("c", times));
+    }
+
+    /** Caso 3 della mail, SEQ(XOR(a, b), AND(c, e)). */
+    public static Composite choiceThenParallel() {
+        return choiceThenParallel(Map.of(
+                "a", deterministic(1), "b", deterministic(2), "c", deterministic(6), "e", deterministic(1)));
+    }
+
+    public static Composite choiceThenParallel(Map<String, ? extends StochasticTime> times) {
+        return ModelFactory.sequence(
+                ModelFactory.XOR(List.of(0.4, 0.6), simple("a", times), simple("b", times)),
+                ModelFactory.forkJoin(simple("c", times), simple("e", times)));
+    }
+
+    /** Caso 4 della mail, SEQ(AND(a, b), AND(c, e)). */
+    public static Composite parallelThenParallel() {
+        return parallelThenParallel(Map.of(
+                "a", deterministic(2), "b", deterministic(1), "c", deterministic(5), "e", deterministic(1)));
+    }
+
+    public static Composite parallelThenParallel(Map<String, ? extends StochasticTime> times) {
+        return ModelFactory.sequence(
+                ModelFactory.forkJoin(simple("a", times), simple("b", times)),
+                ModelFactory.forkJoin(simple("c", times), simple("e", times)));
+    }
+
+    private static DeterministicTime deterministic(int time) {
+        return new DeterministicTime(BigDecimal.valueOf(time));
     }
 
     private static Simple simple(String name, Map<String, ? extends StochasticTime> times) {

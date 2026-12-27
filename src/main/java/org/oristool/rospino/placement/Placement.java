@@ -74,13 +74,13 @@ public class Placement {
         WeightedGraph<AbstractNode> graph =
                 Objects.requireNonNull(networkGraph, "Grafo di rete mancante").getGraph();
 
-        if (hasAdjacentXors(root)) {
+        if (hasDistributableChoice(root)) {
             prevalidate(root, graph);
             Set<String> expansionNames = new LinkedHashSet<>();
             List<Activity> originalActivities = new ArrayList<>();
             collectActivities(root, Collections.newSetFromMap(new IdentityHashMap<>()), originalActivities);
             for (Activity activity : originalActivities) expansionNames.add(activity.name());
-            expandAdjacentXors(root, expansionNames);
+            distributeChoices(root, expansionNames);
         }
 
         List<Activity> activities = new ArrayList<>();
@@ -442,19 +442,28 @@ public class Placement {
         return false;
     }
 
-    private boolean hasAdjacentXors(Activity activity) {
+    private boolean hasDistributableChoice(Activity activity) {
         List<Activity> children = activity.activities();
         if (children == null) return false;
         if (activity.type() == ActivityEnumType.SEQ || activity.type() == null) {
             for (int i = 1; i < children.size(); i++) {
-                if (children.get(i - 1).type() == ActivityEnumType.XOR
-                        && children.get(i).type() == ActivityEnumType.XOR
+                if (canDistributeChoice(children.get(i - 1), children.get(i))
                         && (activity.type() == ActivityEnumType.SEQ
                             || children.get(i).pre().contains(children.get(i - 1)))) return true;
             }
         }
-        for (Activity child : children) if (hasAdjacentXors(child)) return true;
+        for (Activity child : children) if (hasDistributableChoice(child)) return true;
         return false;
+    }
+
+    private boolean canDistributeChoice(Activity source, Activity target) {
+        if (source.type() != ActivityEnumType.XOR) return false;
+        if (target.type() == ActivityEnumType.XOR) return true;
+        // Give each source alternative its own fork so that each destination
+        // can start as soon as its own message arrives.
+        return target.type() == ActivityEnumType.AND
+                && source.activities().stream().allMatch(Simple.class::isInstance)
+                && source.activities().stream().map(assignments::get).distinct().limit(2).count() == 2;
     }
 
     private void prevalidate(Activity root, WeightedGraph<AbstractNode> graph) {
@@ -495,14 +504,13 @@ public class Placement {
         }
     }
 
-    private void expandAdjacentXors(Activity activity, Set<String> names) {
+    private void distributeChoices(Activity activity, Set<String> names) {
         if (!(activity instanceof Composite composite) || activity.activities() == null) return;
-        for (Activity child : new ArrayList<>(activity.activities())) expandAdjacentXors(child, names);
+        for (Activity child : new ArrayList<>(activity.activities())) distributeChoices(child, names);
         if (activity.type() != ActivityEnumType.SEQ && activity.type() != null) return;
         List<Activity> children = new ArrayList<>(activity.activities());
         for (int i = 1; i < children.size(); i++) {
-            if (children.get(i - 1).type() != ActivityEnumType.XOR
-                    || children.get(i).type() != ActivityEnumType.XOR) continue;
+            if (!canDistributeChoice(children.get(i - 1), children.get(i))) continue;
             if (activity.type() == null && !children.get(i).pre().contains(children.get(i - 1))) continue;
             Composite first = (Composite) children.get(i - 1);
             Composite second = (Composite) children.get(i);

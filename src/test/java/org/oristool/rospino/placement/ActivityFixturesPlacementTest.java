@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+
 class ActivityFixturesPlacementTest {
     static Stream<org.junit.jupiter.params.provider.Arguments> scenarios() {
         List<Supplier<Composite>> activities = List.of(
@@ -31,10 +33,10 @@ class ActivityFixturesPlacementTest {
     @MethodSource("scenarios")
     void placeActivities(Supplier<Composite> activity,
                          Supplier<NetworkGraph> graph) {
-        SimplePlacementBuilder builder = new SimplePlacementBuilder();
+        GreedyPlacementBuilder builder = new GreedyPlacementBuilder();
         builder.setWorkflow(new Service(activity.get()));
         builder.setNetworkGraph(graph.get());
-        builder.build();
+        assertDoesNotThrow(builder::build);
     }
 
 }
