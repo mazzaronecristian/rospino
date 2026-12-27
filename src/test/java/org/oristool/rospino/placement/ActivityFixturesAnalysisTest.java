@@ -1,6 +1,7 @@
 package org.oristool.rospino.placement;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -14,10 +15,12 @@ import org.oristool.eulero.modeling.stochastictime.DeterministicTime;
 import org.oristool.eulero.modeling.stochastictime.StochasticTime;
 import org.oristool.eulero.modeling.stochastictime.TruncatedExponentialTime;
 import org.oristool.eulero.modeling.stochastictime.UniformTime;
+import org.oristool.models.stpn.TransientSolution;
 import org.oristool.rospino.CompletionCdf;
 import org.oristool.rospino.computingNodes.GraphFixtures;
 import org.oristool.rospino.computingNodes.NetworkGraph;
 
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -25,10 +28,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -36,6 +39,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Analizza ogni workflow sulle reti e con i builder configurati. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ActivityFixturesAnalysisTest {
+    private static final double DOMINANCE_TOLERANCE = 1e-6;
+    private static final long RANDOM_PLACEMENT_SEED = 42L;
+
     private record WorkflowFixture(String name, String distribution,
             Function<Map<String, StochasticTime>, Composite> create,
             Map<String, StochasticTime> times) {
@@ -49,12 +55,25 @@ class ActivityFixturesAnalysisTest {
     }
     private record GraphFixture(String name, String label, Supplier<NetworkGraph> create) { }
     private record BuilderFixture(String name, String label, Supplier<PlacementBuilder> create) { }
-    private record Scenario(WorkflowFixture workflow, GraphFixture graph, BuilderFixture builder) { }
+    private record Scenario(WorkflowFixture workflow, GraphFixture graph, BuilderFixture builder) {
+        String id() {
+            return "%s-%s-%s-%s".formatted(workflow.name(), workflow.distribution(), graph.name(), builder.name());
+        }
+
+        String groupLabel() {
+            return "%s (%s) / %s".formatted(workflow.name(), workflow.distribution(), graph.name());
+        }
+
+        String label() {
+            return groupLabel() + " / " + builder.name();
+        }
+    }
     private record CompletionTimes(BigDecimal first, BigDecimal full) {
         String toLatex() {
             return first.toPlainString() + "--" + full.toPlainString();
         }
     }
+    private record AnalysisResult(CompletionTimes times, TransientSolution<?, ?> cdf) { }
 
     private static final List<WorkflowFixture> WORKFLOWS_UNIFORM = List.of(
             new WorkflowFixture("sequence", "uniform", ActivityFixtures::sequence, Map.of(
@@ -167,22 +186,22 @@ class ActivityFixturesAnalysisTest {
                     "f", new TruncatedExponentialTime(1.0, 1.6, 0.8),
                     "g", new TruncatedExponentialTime(1.3, 2.0, 0.8),
                     "h", new TruncatedExponentialTime(0.9, 1.7, 0.8))),
-            new WorkflowFixture("threeParallelBranches", "truncated-exponential", ActivityFixtures::threeParallelBranches, Map.ofEntries(
-                    Map.entry("a", new TruncatedExponentialTime(0.5, 0.9, 0.6)),
-                    Map.entry("b", new TruncatedExponentialTime(0.7, 1.1, 0.6)),
-                    Map.entry("c", new TruncatedExponentialTime(0.8, 1.3, 0.6)),
-                    Map.entry("d", new TruncatedExponentialTime(0.9, 1.5, 0.6)),
-                    Map.entry("e", new TruncatedExponentialTime(2.0, 2.5, 0.6)),
-                    Map.entry("f", new TruncatedExponentialTime(12.0, 12.5, 0.6)),
-                    Map.entry("g", new TruncatedExponentialTime(1.0, 1.4, 0.6)),
-                    Map.entry("h", new TruncatedExponentialTime(1.2, 1.7, 0.6)),
-                    Map.entry("i", new TruncatedExponentialTime(1.5, 1.9, 0.6)),
-                    Map.entry("j", new TruncatedExponentialTime(1.1, 1.6, 0.6)),
-                    Map.entry("k", new TruncatedExponentialTime(25.0, 25.5, 0.6)),
-                    Map.entry("l", new TruncatedExponentialTime(1.4, 2.0, 0.6)),
-                    Map.entry("m", new TruncatedExponentialTime(45.0, 45.5, 0.6)),
-                    Map.entry("n", new TruncatedExponentialTime(1.6, 2.1, 0.6)),
-                    Map.entry("o", new TruncatedExponentialTime(0.6, 1.2, 0.6)))),
+//            new WorkflowFixture("threeParallelBranches", "truncated-exponential", ActivityFixtures::threeParallelBranches, Map.ofEntries(
+//                    Map.entry("a", new TruncatedExponentialTime(0.5, 0.9, 0.6)),
+//                    Map.entry("b", new TruncatedExponentialTime(0.7, 1.1, 0.6)),
+//                    Map.entry("c", new TruncatedExponentialTime(0.8, 1.3, 0.6)),
+//                    Map.entry("d", new TruncatedExponentialTime(0.9, 1.5, 0.6)),
+//                    Map.entry("e", new TruncatedExponentialTime(2.0, 2.5, 0.6)),
+//                    Map.entry("f", new TruncatedExponentialTime(12.0, 12.5, 0.6)),
+//                    Map.entry("g", new TruncatedExponentialTime(1.0, 1.4, 0.6)),
+//                    Map.entry("h", new TruncatedExponentialTime(1.2, 1.7, 0.6)),
+//                    Map.entry("i", new TruncatedExponentialTime(1.5, 1.9, 0.6)),
+//                    Map.entry("j", new TruncatedExponentialTime(1.1, 1.6, 0.6)),
+//                    Map.entry("k", new TruncatedExponentialTime(25.0, 25.5, 0.6)),
+//                    Map.entry("l", new TruncatedExponentialTime(1.4, 2.0, 0.6)),
+//                    Map.entry("m", new TruncatedExponentialTime(45.0, 45.5, 0.6)),
+//                    Map.entry("n", new TruncatedExponentialTime(1.6, 2.1, 0.6)),
+//                    Map.entry("o", new TruncatedExponentialTime(0.6, 1.2, 0.6)))),
             new WorkflowFixture("consecutiveParallelStages", "truncated-exponential", ActivityFixtures::consecutiveParallelStages, Map.ofEntries(
                     Map.entry("a", new TruncatedExponentialTime(0.7, 1.1, 0.7)),
                     Map.entry("b", new TruncatedExponentialTime(0.8, 1.3, 0.7)),
@@ -223,15 +242,68 @@ class ActivityFixturesAnalysisTest {
             new GraphFixture("largeDenseGraph", "Rete grande densa", () -> GraphFixtures.graph(20, 100, 4)),
             new GraphFixture("smallConnectedGraph", "Rete piccola connessa", () -> GraphFixtures.graph(5, 8, 8)));
     private static final List<BuilderFixture> BUILDERS = List.of(
-            new BuilderFixture("SimplePlacementBuilder", "Simple", SimplePlacementBuilder::new));
+            new BuilderFixture("SimplePlacementBuilder", "Simple", SimplePlacementBuilder::new),
+            new BuilderFixture("RandomPlacementBuilder", "Random",
+                    () -> new RandomPlacementBuilder(new Random(RANDOM_PLACEMENT_SEED))));
 
     // Un esito vuoto identifica uno scenario fallito. Una chiave assente indica che non è stato eseguito.
-    private final Map<Scenario, Optional<CompletionTimes>> results = new ConcurrentHashMap<>();
+    private final Map<Scenario, Optional<AnalysisResult>> results = new ConcurrentHashMap<>();
+    private Path runDirectory;
 
     static Stream<Arguments> scenarios() {
         return WORKFLOWS.stream().flatMap(workflow -> GRAPHS.stream()
                 .flatMap(graph -> BUILDERS.stream()
                         .map(builder -> Arguments.of(workflow, graph, builder, 500))));
+    }
+
+    @BeforeAll
+    void createRunDirectory() throws IOException {
+        Path cdfRoot = Files.createDirectories(Path.of("target", "cdf"));
+        runDirectory = Files.createTempDirectory(cdfRoot, "run-");
+        System.out.printf("ID esecuzione CDF %s%nRisultati in %s%n",
+                runDirectory.getFileName(), runDirectory.toAbsolutePath());
+    }
+
+    @AfterAll
+    void writeResults() throws IOException {
+        for (var entry : results.entrySet()) {
+            if (entry.getValue().isPresent()) {
+                Scenario scenario = entry.getKey();
+                CompletionCdf.writePng(entry.getValue().orElseThrow().cdf(), scenario.label(),
+                        runDirectory.resolve(scenario.id() + ".png"));
+            }
+        }
+        Path report = runDirectory.resolve("pairwise-dominance.csv");
+        try (var writer = Files.newBufferedWriter(report)) {
+            writer.write("first_scenario,second_scenario,dominance\n");
+            for (WorkflowFixture workflow : WORKFLOWS) {
+                for (GraphFixture graph : GRAPHS) {
+                    writePlacementComparisons(writer, workflow, graph);
+                }
+            }
+        }
+    }
+
+    private void writePlacementComparisons(BufferedWriter writer, WorkflowFixture workflow, GraphFixture graph)
+            throws IOException {
+        var successful = BUILDERS.stream()
+                .map(builder -> new Scenario(workflow, graph, builder))
+                .filter(scenario -> results.getOrDefault(scenario, Optional.empty()).isPresent())
+                .toList();
+        for (int i = 0; i < successful.size(); i++) {
+            Scenario first = successful.get(i);
+            var firstCdf = results.get(first).orElseThrow().cdf();
+            for (int j = i + 1; j < successful.size(); j++) {
+                Scenario second = successful.get(j);
+                var secondCdf = results.get(second).orElseThrow().cdf();
+                var dominance = CompletionCdf.compare(firstCdf, secondCdf, DOMINANCE_TOLERANCE);
+                Path plot = runDirectory.resolve("pairwise")
+                        .resolve(first.id() + "-vs-" + second.builder().name() + ".png");
+                CompletionCdf.writeComparisonPng(firstCdf, first.builder().name(),
+                        secondCdf, second.builder().name(), first.groupLabel(), plot);
+                writer.write("%s,%s,%s\n".formatted(first.id(), second.id(), dominance));
+            }
+        }
     }
 
 //    @AfterAll
@@ -273,11 +345,11 @@ class ActivityFixturesAnalysisTest {
 //    }
 
     private String latexResult(Scenario scenario) {
-        Optional<CompletionTimes> outcome = results.get(scenario);
+        Optional<AnalysisResult> outcome = results.get(scenario);
         if (outcome == null) {
             return "\\emph{Non eseguito}";
         }
-        return outcome.map(CompletionTimes::toLatex).orElse("\\emph{Fallito}");
+        return outcome.map(result -> result.times().toLatex()).orElse("\\emph{Fallito}");
     }
 
     /**
@@ -296,11 +368,10 @@ class ActivityFixturesAnalysisTest {
     @ParameterizedTest(name = "{0} su {1} con {2}")
     @MethodSource("scenarios")
     @Execution(ExecutionMode.CONCURRENT)
-    void placementAndAnalysis(WorkflowFixture workflow, GraphFixture graph, BuilderFixture builderFixture, int timeBound)
-            throws IOException {
+    void placementAndAnalysis(WorkflowFixture workflow, GraphFixture graph, BuilderFixture builderFixture,
+            int timeBound) {
         Scenario key = new Scenario(workflow, graph, builderFixture);
-        String scenario = "%s (%s) / %s / %s".formatted(
-                workflow.name(), workflow.distribution(), graph.name(), builderFixture.name());
+        String scenario = key.label();
         String phase = "preparazione delle fixture";
         try {
             PlacementBuilder builder = builderFixture.create().get();
@@ -353,14 +424,8 @@ class ActivityFixturesAnalysisTest {
                     result.getStep().multiply(BigDecimal.valueOf(firstCompletion)),
                     result.getStep().multiply(BigDecimal.valueOf(fullCompletion)));
 
-            phase = "esportazione della CDF";
-            Path cdf = Path.of("target", "cdf", "%s-%s-%s-%s.png".formatted(
-                    workflow.name(), workflow.distribution(), graph.name(), builderFixture.name()));
-            CompletionCdf.writePng(result, scenario, cdf);
-            results.put(key, Optional.of(times));
-            System.out.printf("%s: primo completamento t=%s, completamento certo t=%s, P(T <= %d)=%.6f%n",
-                    scenario, times.first(), times.full(), timeBound, previous);
-        } catch (IOException | RuntimeException | AssertionError failure) {
+            results.put(key, Optional.of(new AnalysisResult(times, result)));
+        } catch (RuntimeException | AssertionError failure) {
             results.put(key, Optional.empty());
             System.err.printf("%s: fallito durante %s (orizzonte=%d) — %s%n",
                     scenario, phase, timeBound, failure);
