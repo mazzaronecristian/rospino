@@ -1,6 +1,5 @@
 package org.oristool.rospino;
 
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.parallel.Execution;
@@ -19,16 +18,18 @@ import org.oristool.rospino.computingNodes.GraphFixtures;
 import org.oristool.rospino.computingNodes.NetworkGraph;
 import org.oristool.rospino.placement.*;
 
-import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -72,7 +73,6 @@ public abstract class BaseWorkflowTest {
             return first.toPlainString() + "--" + full.toPlainString();
         }
     }
-    private record AnalysisResult(CompletionTimes times, TransientSolution<?, ?> cdf) { }
 
     // graph collega sempre i nodi in catena prima di aggiungere altri archi.
     private static final List<GraphFixture> GRAPHS = List.of(
@@ -80,14 +80,15 @@ public abstract class BaseWorkflowTest {
             new GraphFixture("largeDenseGraph", "Rete grande densa", () -> GraphFixtures.graph(20, 100, 4)),
             new GraphFixture("smallConnectedGraph", "Rete piccola connessa", () -> GraphFixtures.graph(5, 8, 8)));
     private static final List<BuilderFixture> BUILDERS = List.of(
-            new BuilderFixture("SimplePlacementBuilder", "Simple", GreedyPlacementBuilder::new),
+            new BuilderFixture("GreedyPlacementBuilder", "Simple", GreedyPlacementBuilder::new),
             new BuilderFixture("RandomPlacementBuilder", "Random",
                     () -> new RandomPlacementBuilder(new Random(RANDOM_PLACEMENT_SEED))));
 
     private final List<WorkflowFixture> workflows;
 
-    // Un esito vuoto identifica uno scenario fallito. Una chiave assente indica che non è stato eseguito.
-    private final Map<Scenario, Optional<AnalysisResult>> results = new ConcurrentHashMap<>();
+    // Le CDF restano in memoria solo finché non termina lo scenario complementare.
+    private final Map<Scenario, TransientSolution<?, ?>> pending = new HashMap<>();
+    private final Set<Scenario> failed = new HashSet<>();
     private Path runDirectory;
 
     protected BaseWorkflowTest(List<WorkflowFixture> workflows) {
@@ -104,96 +105,44 @@ public abstract class BaseWorkflowTest {
     void createRunDirectory() throws IOException {
         Path cdfRoot = Files.createDirectories(Path.of("target", "cdf"));
         runDirectory = Files.createTempDirectory(cdfRoot, "run-");
+        Files.writeString(runDirectory.resolve("pairwise-dominance.csv"),
+                "first_scenario,second_scenario,dominance\n");
         System.out.printf("ID esecuzione CDF %s%nRisultati in %s%n",
                 runDirectory.getFileName(), runDirectory.toAbsolutePath());
     }
 
-    @AfterAll
-    void writeResults() throws IOException {
-        for (var entry : results.entrySet()) {
-            if (entry.getValue().isPresent()) {
-                Scenario scenario = entry.getKey();
-                CompletionCdf.writePng(entry.getValue().orElseThrow().cdf(), scenario.label(),
-                        runDirectory.resolve(scenario.id() + ".png"));
+    private synchronized void recordSuccess(Scenario scenario, TransientSolution<?, ?> cdf) {
+        try {
+            CompletionCdf.writePng(cdf, scenario.label(), runDirectory.resolve(scenario.id() + ".png"));
+            int builderIndex = BUILDERS.indexOf(scenario.builder());
+            Scenario other = new Scenario(scenario.workflow(), scenario.graph(), BUILDERS.get(1 - builderIndex));
+            if (failed.contains(other)) return;
+
+            var otherCdf = pending.remove(other);
+            if (otherCdf == null) {
+                pending.put(scenario, cdf);
+                return;
             }
-        }
-        Path report = runDirectory.resolve("pairwise-dominance.csv");
-        try (var writer = Files.newBufferedWriter(report)) {
-            writer.write("first_scenario,second_scenario,dominance\n");
-            for (WorkflowFixture workflow : workflows) {
-                for (GraphFixture graph : GRAPHS) {
-                    writePlacementComparisons(writer, workflow, graph);
-                }
-            }
+            Scenario first = builderIndex == 0 ? scenario : other;
+            Scenario second = builderIndex == 0 ? other : scenario;
+            var firstCdf = builderIndex == 0 ? cdf : otherCdf;
+            var secondCdf = builderIndex == 0 ? otherCdf : cdf;
+            var dominance = CompletionCdf.compare(firstCdf, secondCdf, DOMINANCE_TOLERANCE);
+            Path plot = runDirectory.resolve("pairwise")
+                    .resolve(first.id() + "-vs-" + second.builder().name() + ".png");
+            CompletionCdf.writeComparisonPng(firstCdf, first.builder().name(), secondCdf,
+                    second.builder().name(), first.groupLabel(), plot);
+            Files.writeString(runDirectory.resolve("pairwise-dominance.csv"),
+                    "%s,%s,%s\n".formatted(first.id(), second.id(), dominance), StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
-    private void writePlacementComparisons(BufferedWriter writer, WorkflowFixture workflow, GraphFixture graph)
-            throws IOException {
-        var successful = BUILDERS.stream()
-                .map(builder -> new Scenario(workflow, graph, builder))
-                .filter(scenario -> results.getOrDefault(scenario, Optional.empty()).isPresent())
-                .toList();
-        for (int i = 0; i < successful.size(); i++) {
-            Scenario first = successful.get(i);
-            var firstCdf = results.get(first).orElseThrow().cdf();
-            for (int j = i + 1; j < successful.size(); j++) {
-                Scenario second = successful.get(j);
-                var secondCdf = results.get(second).orElseThrow().cdf();
-                var dominance = CompletionCdf.compare(firstCdf, secondCdf, DOMINANCE_TOLERANCE);
-                Path plot = runDirectory.resolve("pairwise")
-                        .resolve(first.id() + "-vs-" + second.builder().name() + ".png");
-                CompletionCdf.writeComparisonPng(firstCdf, first.builder().name(),
-                        secondCdf, second.builder().name(), first.groupLabel(), plot);
-                writer.write("%s,%s,%s\n".formatted(first.id(), second.id(), dominance));
-            }
-        }
-    }
-
-//    @AfterAll
-//    void writeLatexResults() throws IOException {
-//        StringBuilder table = new StringBuilder("""
-//                \\begin{table}[htbp]
-//                    \\centering
-//                    \\footnotesize %% Rimpicciolisce il testo senza bisogno di pacchetti (usa \\scriptsize se sfora ancora)
-//                    \\setlength{\\tabcolsep}{3pt} %% Riduce lo spazio vuoto tra le colonne (default è 6pt)
-//                    \\begin{tabular}{l%s}
-//                        \\hline
-//                """.formatted("c".repeat(GRAPHS.size())));
-//        table.append("        \\textbf{Workflow}");
-//        GRAPHS.forEach(graph -> table.append(" & \\textbf{").append(graph.label()).append('}'));
-//        table.append(" \\\\\n");
-//        String builderLabels = BUILDERS.stream().map(BuilderFixture::label).collect(Collectors.joining(" / "));
-//        table.append("        ").append((" & " + builderLabels).repeat(GRAPHS.size()))
-//                .append(" \\\\\n        \\hline\n");
-//        for (WorkflowFixture workflow : workflows) {
-//            table.append("        ").append(workflow.name());
-//            for (GraphFixture graph : GRAPHS) {
-//                String cell = BUILDERS.stream()
-//                        .map(builder -> latexResult(new Scenario(workflow, graph, builder)))
-//                        .collect(Collectors.joining(" / "));
-//                table.append(" & ").append(cell);
-//            }
-//            table.append(" \\\\\n");
-//        }
-//        table.append("""
-//                        \\hline
-//                    \\end{tabular}
-//                \\end{table}
-//                """);
-//
-//        Path report = Path.of("target", "activity-fixtures-analysis.tex");
-//        Files.createDirectories(report.getParent());
-//        Files.writeString(report, table);
-//        System.out.printf("Tabella LaTeX degli scenari: %s%n", report.toAbsolutePath());
-//    }
-
-    private String latexResult(Scenario scenario) {
-        Optional<AnalysisResult> outcome = results.get(scenario);
-        if (outcome == null) {
-            return "\\emph{Non eseguito}";
-        }
-        return outcome.map(result -> result.times().toLatex()).orElse("\\emph{Fallito}");
+    private synchronized void recordFailure(Scenario scenario) {
+        failed.add(scenario);
+        int builderIndex = BUILDERS.indexOf(scenario.builder());
+        pending.remove(new Scenario(scenario.workflow(), scenario.graph(), BUILDERS.get(1 - builderIndex)));
     }
 
     /**
@@ -268,9 +217,10 @@ public abstract class BaseWorkflowTest {
                     result.getStep().multiply(BigDecimal.valueOf(firstCompletion)),
                     result.getStep().multiply(BigDecimal.valueOf(fullCompletion)));
 
-            results.put(key, Optional.of(new AnalysisResult(times, result)));
+            phase = "generazione dei grafici e del confronto";
+            recordSuccess(key, result);
         } catch (RuntimeException | AssertionError failure) {
-            results.put(key, Optional.empty());
+            recordFailure(key);
             System.err.printf("%s: fallito durante %s (orizzonte=%d) — %s%n",
                     scenario, phase, timeBound, failure);
             throw failure;
